@@ -1340,18 +1340,22 @@ async function callOpenAIStyle(url, key, model, sys, content, temp = 0.4, extraH
   const headers = { 'Content-Type': 'application/json', ...extraHeaders };
   if (key) headers['Authorization'] = `Bearer ${key}`;
   const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content }], temperature: temp }) });
+  if (res.status === 403) throw new Error('HTTP 403: шлюз отклонил запрос. Проверьте публичный доступ функции.');
   if (res.status === 401) throw new Error('Ошибка авторизации (401): проверьте API-ключ или токен шлюза.');
-  const data = await res.json();
-  if (!res.ok || !data.choices?.[0]?.message?.content) throw new Error(data.error?.message || `HTTP ${res.status}`);
-  return data.choices[0].message.content;
+  const data = await res.json().catch(() => ({}));
+  if (data.ok === false) throw new Error(data.error || 'Ошибка шлюза');
+  const text = data.choices?.[0]?.message?.content || data.answer;
+  if (!res.ok || !text) throw new Error(data.error?.message || `HTTP ${res.status}`);
+  return text;
 }
 
 async function callBot1(userPrompt, imageUrl = '', forceJson = false) {
-  if (!cfg.ai1Key) throw new Error('Укажите API-ключ Бота №1 в настройках «🤖 ИИ»');
+  const isGateway = cfg.ai1Provider === 'gigachat';
+  if (!isGateway && !cfg.ai1Key) throw new Error('Укажите API-ключ Бота №1 в настройках «🤖 ИИ»');
   const sys = forceJson ? 'Верни только чистый JSON-массив без пояснений и markdown.' : 'Ты российский портфельный управляющий (MOEX). Строй рекомендации по модели Ядро+Спутник, учитывай чистые дивиденды (после 13% НДФЛ) и статусы утверждения, риск 1-2% на сделку и поведенческий профиль из журнала.';
-  if (cfg.ai1Provider === 'gigachat') {
-    if (imageUrl) throw new Error('GigaChat в режиме шлюза не принимает фото напрямую. Переключите Бота №1 на OpenRouter.');
-    return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', cfg.ai1Key, 'GigaChat-2', sys, userPrompt, forceJson ? 0.1 : 0.4);
+  if (isGateway) {
+    if (imageUrl) throw new Error('Шлюз Yandex не принимает фото напрямую. Для фото переключите Бота №1 на OpenRouter.');
+    return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat-2', sys, userPrompt, forceJson ? 0.1 : 0.4);
   }
   const content = imageUrl ? [{ type: 'text', text: userPrompt }, { type: 'image_url', image_url: { url: imageUrl } }] : userPrompt;
   return await callOpenAIStyle('https://openrouter.ai/api/v1/chat/completions', cfg.ai1Key, (cfg.ai1Model || '').trim() || 'google/gemma-3-27b-it:free', sys, content, forceJson ? 0.1 : 0.4, { 'HTTP-Referer': location.href || 'https://invest.local', 'X-Title': 'Invest v3.4' });
@@ -1360,7 +1364,7 @@ async function callBot1(userPrompt, imageUrl = '', forceJson = false) {
 async function callBot2Critic(userPrompt, imageUrl = '') {
   const sys = 'Ты жёсткий независимый риск-менеджер. Ищи перекосы, ловушки дивидендных гэпов (особенно у бумаг со статусом «ПРЕДП.»), нарушение лимита риска 1-2% и опасные паттерны (кураж, месть рынку). Проверяй сигналы алгоритма по статистике бэктеста.';
   if (cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat' && !cfg.ai2Key) {
-    return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', cfg.ai1Key, 'GigaChat-3-Ultra', sys, userPrompt, 0.4);
+    return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat-3-Ultra', sys, userPrompt, 0.4);
   }
   if (!imageUrl && cfg.ai2Provider === 'groq' && /^gsk_/.test(cfg.ai2Key || '')) {
     return await callOpenAIStyle('https://api.groq.com/openai/v1/chat/completions', cfg.ai2Key, 'openai/gpt-oss-120b', sys, userPrompt, 0.4);
