@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Инвест-Терминал v3.4 Unified</title>
+<style>
+  :root {
+    --bg: #f1f5f9; --card: #ffffff; --inp: #f8fafc; --bdr: #cbd5e1;
+    --txt: #0f172a; --mut: #64748b; --v1: #2563eb; --v1-bg: #eff6ff;
+    --ok: #059669; --ok-bg: #ecfdf5; --wrn: #d97706; --wrn-bg: #fffbeb;
+    --err: #dc2626; --err-bg: #fef2f2; --ai1: #7c3aed; --ai2: #db2777;
+  }
+  body.dark {
+    --bg: #0b1120; --card: #1e293b; --inp: #0f172a; --bdr: #334155;
+    --txt: #f1f5f9; --mut: #94a3b8; --v1: #3b82f6; --v1-bg: #172554;
+    --ok: #10b981; --ok-bg: #064e3b; --wrn: #f59e0b; --wrn-bg: #451a03;
+    --err: #ef4444; --err-bg: #450a0a; --ai1: #a855f7; --ai2: #f472b6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Tahoma, sans-serif; }
+  body { background: var(--bg); color: var(--txt); font-size: 14px; line-height: 1.4; padding-bottom: calc(76px + env(safe-area-inset-bottom)); -webkit-tap-highlight-color: transparent; }
+  header { position: sticky; top: 0; z-index: 100; background: var(--card); border-bottom: 1px solid var(--bdr); padding: calc(8px + env(safe-area-inset-top)) 12px 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .brand { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--mut); display: inline-block; }
+  .dot.live { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .hdr-btns { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+  .btn-hdr { padding: 7px 10px; min-height: 36px; border-radius: 8px; border: 1px solid var(--bdr); background: var(--inp); color: var(--txt); font-weight: 700; font-size: 12px; cursor: pointer; }
+  .btn-hdr.ok { border-color: var(--ok); color: var(--ok); background: var(--ok-bg); }
+  .btn-hdr.ai { border-color: var(--ai1); color: var(--ai1); }
+  .btn-hdr.save { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .wrap { padding: 10px 12px; max-width: 760px; margin: 0 auto; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .kpi { background: var(--card); border: 1px solid var(--bdr); border-radius: 10px; padding: 10px 12px; }
+  .kpi-lbl { font-size: 11px; color: var(--mut); font-weight: 700; text-transform: uppercase; }
+  .kpi-val { font-size: 17px; font-weight: 800; margin-top: 2px; }
+  .kpi-sub { font-size: 12px; color: var(--mut); margin-top: 2px; }
+  .pos { color: var(--ok); } .neg { color: var(--err); } .warn { color: var(--wrn); }
+  .card { background: var(--card); border: 1px solid var(--bdr); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .sec-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .sec-title { font-weight: 800; font-size: 15px; }
+  .prog-bg { height: 10px; background: var(--inp); border-radius: 6px; overflow: hidden; border: 1px solid var(--bdr); display: flex; margin: 6px 0; }
+  .prog-fact { background: var(--v1); height: 100%; transition: width 0.3s; }
+  .prog-div { background: var(--ok); height: 100%; transition: width 0.3s; }
+  .alloc-bar { height: 8px; border-radius: 5px; overflow: hidden; display: flex; background: var(--inp); margin: 6px 0; }
+  .btn-pri, .btn-sec, .btn-ai, .btn-crit, .btn-del { padding: 9px 12px; min-height: 40px; border-radius: 8px; border: 1px solid var(--bdr); font-weight: 700; font-size: 13px; cursor: pointer; }
+  .btn-pri { background: var(--v1); border-color: var(--v1); color: #fff; }
+  .btn-sec { background: var(--inp); color: var(--txt); }
+  .btn-ai { background: var(--ai1); border-color: var(--ai1); color: #fff; }
+  .btn-crit { background: var(--ai2); border-color: var(--ai2); color: #fff; }
+  .btn-del { background: var(--err-bg); border-color: var(--err); color: var(--err); }
+  .asset-item { background: var(--inp); border: 1px solid var(--bdr); border-radius: 10px; padding: 10px; margin-bottom: 8px; cursor: pointer; }
+  .asset-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: var(--v1-bg); color: var(--v1); }
+  .asset-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--mut); margin-top: 5px; flex-wrap: wrap; gap: 4px; }
+  .news-item { padding: 8px 10px; border-radius: 8px; background: var(--inp); border: 1px solid var(--bdr); margin-bottom: 6px; font-size: 13px; }
+  .news-item.alert { border-left: 3px solid var(--err); }
+  .news-item a { color: var(--txt); text-decoration: none; font-weight: 600; display: block; margin-top: 2px; }
+  .j-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .j-box { background: var(--inp); border: 1px solid var(--bdr); border-radius: 8px; padding: 8px 10px; }
+  .j-box .lbl { font-size: 11px; color: var(--mut); font-weight: 700; }
+  .j-box .val { font-size: 16px; font-weight: 800; margin-top: 2px; }
+  .cat-pill { padding: 2px 7px; border-radius: 10px; font-size: 11px; font-weight: 700; color: #fff; display: inline-block; }
+  .cat-system { background: var(--ok); } .cat-impulse { background: var(--err); } .cat-tip { background: var(--wrn); } .cat-news { background: var(--v1); } .cat-plan { background: #64748b; }
+  .warn-box { background: var(--wrn-bg); border: 1px solid var(--wrn); border-radius: 8px; padding: 8px 10px; margin-top: 6px; font-size: 12px; }
+  .ok-box { background: var(--ok-bg); border: 1px solid var(--ok); border-radius: 8px; padding: 8px 10px; margin-top: 6px; font-size: 12px; }
+  .tbl-wrap { overflow-x: auto; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border-bottom: 1px solid var(--bdr); padding: 7px 6px; text-align: left; white-space: nowrap; }
+  th { color: var(--mut); font-size: 11px; }
+  tr.risk-violation { background: rgba(220,38,38,0.1); }
+  canvas { width: 100%; height: auto; display: block; }
+  .ai-chat { height: min(360px, 45dvh); overflow-y: auto; background: var(--inp); border: 1px solid var(--bdr); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+  .msg { padding: 9px 11px; border-radius: 10px; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+  .msg.user { background: var(--v1); color: #fff; align-self: flex-end; max-width: 85%; }
+  .msg.strategist { background: var(--card); border: 1px solid var(--ai1); }
+  .msg.critic { background: var(--card); border: 1px solid var(--ai2); }
+  .preview-thumb { max-width: 160px; max-height: 120px; border-radius: 6px; margin-top: 6px; display: block; border: 1px solid var(--bdr); }
+  .chat-input-row { display: flex; gap: 6px; align-items: stretch; }
+  .chip { padding: 5px 10px; border-radius: 14px; border: 1px solid var(--bdr); background: var(--inp); font-size: 12px; font-weight: 700; cursor: pointer; display: inline-block; margin: 2px; user-select: none; }
+  .chip.active { background: var(--ai1); color: #fff; border-color: var(--ai1); }
+  .cal-item { padding: 7px 10px; border-radius: 8px; background: var(--inp); border: 1px solid var(--bdr); margin-bottom: 5px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .cal-item.auto-div { border-left: 3px solid var(--wrn); background: var(--wrn-bg); }
+  .cal-item.auto-div.confirmed { border-left: 3px solid var(--ok); background: var(--ok-bg); }
+  .pill-ok { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 10px; background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); white-space: nowrap; }
+  .pill-est { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 10px; background: var(--wrn-bg); color: var(--wrn); border: 1px solid var(--wrn); white-space: nowrap; }
+  .suggest { position: absolute; left: 0; right: 0; top: 100%; margin-top: 3px; background: var(--card); border: 1px solid var(--v1); border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.25); max-height: 220px; overflow-y: auto; z-index: 260; display: none; }
+  .suggest.show { display: block; }
+  .sug-item { padding: 7px 10px; border-bottom: 1px solid var(--bdr); cursor: pointer; font-size: 13px; }
+  .sug-item:last-child { border-bottom: none; }
+  .sug-item:hover { background: var(--v1-bg); }
+  .sug-item b { color: var(--v1); }
+  .mob-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 150; background: var(--card); border-top: 1px solid var(--bdr); display: flex; padding: 5px 6px calc(5px + env(safe-area-inset-bottom)); }
+  .nav-btn { flex: 1; background: none; border: none; color: var(--mut); font-weight: 700; font-size: 11px; padding: 6px 2px; min-height: 44px; border-radius: 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .nav-btn.active { color: var(--v1); background: var(--v1-bg); }
+  .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.68); z-index: 300; display: none; align-items: center; justify-content: center; padding: 12px; }
+  .modal-bg.show { display: flex; }
+  .modal { background: var(--card); color: var(--txt); width: 100%; max-width: 480px; border-radius: 14px; padding: 15px; max-height: 88dvh; overflow-y: auto; }
+  .modal h3 { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+  .fld { margin-bottom: 8px; }
+  .fld label { display: block; font-size: 12px; font-weight: 700; color: var(--mut); margin-bottom: 3px; }
+  input, select, textarea { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--bdr); background: var(--inp); color: var(--txt); font-size: 16px; min-height: 42px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .toast { position: fixed; top: calc(64px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 20px; font-size: 13px; font-weight: 700; z-index: 500; display: none; max-width: 92vw; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+</style>
+</head>
+<body data-from-saved-file="1" class="dark">
+
+<header>
+  <div class="brand"><span class="dot live" id="moex-dot"></span> Инвест v3.4</div>
+  <div class="hdr-btns">
+    <button type="button" class="btn-hdr" id="btn-cloud-hdr" onclick="openModal('cloud-modal')">☁️ База</button>
+    <button type="button" class="btn-hdr ai" id="btn-ai-hdr" onclick="openModal('ai-modal')">🤖 ИИ (1/2)</button>
+    <button type="button" class="btn-hdr" onclick="refreshMarketAndNews(true)">🔄</button>
+    <button type="button" class="btn-hdr" onclick="toggleTheme()">🌙</button>
+    <button type="button" class="btn-hdr save" onclick="openModal('save-modal')">💾</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tab-pane" id="pane-portfolio">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-lbl">Капитал MOEX</div><div class="kpi-val" id="kpi-total">12&nbsp;789 ₽</div><div class="kpi-sub neg" id="kpi-pnl">-482 ₽ (-3,6%)</div></div>
+      <div class="kpi"><div class="kpi-lbl">Дивиденды (чист. 6м)</div><div class="kpi-val pos" id="kpi-div">+0 ₽</div><div class="kpi-sub" id="kpi-div-yield">+0% к портфелю (после НДФЛ)</div></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-hdr">
+        <span class="sec-title">🎯 Цель и структура</span>
+        <span style="font-size:12px;color:var(--mut);" id="goal-lbl">Цель: +25% за 6м</span>
+      </div>
+      <div class="prog-bg"><div class="prog-fact" id="prog-fact" style="width:0%"></div><div class="prog-div" id="prog-div" style="width:0%"></div></div>
+      <div style="font-size:12px;color:var(--mut);display:flex;justify-content:space-between;" id="goal-sub"><span>Факт: <b>-3,6%</b></span><span>С див.: <b>-3,6%</b></span></div>
+      <div class="alloc-bar" style="margin-top:8px;">
+        <div id="bar-stock" style="background: var(--v1); width: 100%;"></div>
+        <div id="bar-bond" style="background:var(--ok);width:0%"></div>
+        <div id="bar-fund" style="background:var(--ai1);width:0%"></div>
+      </div>
+      <div style="font-size:11px;color:var(--mut);" id="alloc-lbl">Акции 100% • Облигации 0% • Фонды 0%</div>
+    </div>
+
+    <div class="card">
+      <div class="sec-hdr">
+        <span class="sec-title">💼 Портфель <small id="moex-time" style="color:var(--mut);font-weight:400;">(MOEX 19:10)</small></span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-sec" onclick="openPhotoImport()">📷 Фото</button>
+          <button type="button" class="btn-pri" onclick="openAddAsset()">➕ Бумага</button>
+        </div>
+      </div>
+      <div id="portfolio-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-hdr">
+        <span class="sec-title">📉 Сигналы и точки входа (алгоритм)</span>
+        <button type="button" class="btn-sec" style="padding:5px 9px;min-height:32px;font-size:12px;" onclick="runSignalEngine()">⚡ Пересчитать</button>
+      </div>
+      <div id="signals-list" style="color:var(--mut);font-size:12px;"></div>
+      <div id="backtest-box" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-hdr"><span class="sec-title">📰 Топ-3 важных новостей (РБК + MOEX)</span></div>
+      <div id="news-list"><div class="news-item" style="border-left:3px solid var(--wrn);">ℹ️ По тикерам тихо — топ-3 новостей рынка:</div><div class="news-item "><small style="color:var(--mut);">2026-12-14 18:39 • MOEX</small><a href="https://www.moex.com/n107038" target="_blank" rel="noopener">14.12.2026, 18-39 (мск) изменены значения верхней границы ценового коридора и диапазона оценки рыночных рисков ценной бумаги SU26231RMFS9 (ОФЗ 26231).</a></div><div class="news-item "><small style="color:var(--mut);">2026-12-14 18:25 • MOEX</small><a href="https://www.moex.com/n107035" target="_blank" rel="noopener">14.12.2026, 18-25 (мск) изменены значения верхней границы ценового коридора и диапазона оценки рыночных рисков ценной бумаги SU26231RMFS9 (ОФЗ 26231).</a></div></div>
+    </div>
+  </div>
+
+  <div class="tab-pane" id="pane-calendar">
+    <div class="card">
+      <div class="sec-hdr">
+        <span class="sec-title">📅 Дивиденды, купоны и события</span>
+        <button type="button" class="btn-sec" style="padding:5px 9px;min-height:32px;font-size:12px;" onclick="refreshMarketAndNews(true)">🔄 Сверить MOEX</button>
+      </div>
+      <div style="font-size:11px;color:var(--mut);margin-bottom:8px;"><span class="pill-ok">✅ Утв.</span> — утверждено MOEX, <span class="pill-est">⏳ Предп.</span> — оценка по прошлой отсечке.</div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <input type="date" id="cal-date">
+        <select id="cal-type"><option value="div">💰 Дивиденды / Купон</option><option value="cbr">🏦 Ставка ЦБ РФ</option><option value="rep">📊 Отчёт МСФО</option></select>
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:10px;">
+        <input type="text" id="cal-text" placeholder="Например: SBER отсечка 34 ₽/акц">
+        <button type="button" class="btn-pri" style="flex:0 0 auto;" onclick="addCalEvent()">➕</button>
+      </div>
+      <div id="calendar-list"></div>
+    </div>
+  </div>
+
+  <div class="tab-pane" id="pane-journal">
+    <div class="card">
+      <div class="sec-hdr">
+        <span class="sec-title">📊 Метрики трейдера</span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-pri" onclick="openModal('deal-modal')">➕ Сделка</button>
+          <button type="button" class="btn-sec" onclick="exportJournalJSON()">💾 JSON</button>
+        </div>
+      </div>
+      <div class="fld"><label>Базовый капитал для расчёта объёмов (₽)</label><input type="number" id="j-capital" value="100000" onchange="recomputeJournal()"></div>
+      <div class="j-grid" id="j-metrics"><div class="j-box"><div class="lbl">Сделок</div><div class="val ">0</div></div><div class="j-box"><div class="lbl">Итог P&amp;L</div><div class="val pos">+0 ₽</div></div><div class="j-box"><div class="lbl">Win Rate</div><div class="val neg">0%</div></div><div class="j-box"><div class="lbl">Profit Factor</div><div class="val neg">0</div></div><div class="j-box"><div class="lbl">Sharpe</div><div class="val ">—</div></div><div class="j-box"><div class="lbl">Max DD</div><div class="val pos">0%</div></div></div>
+      <div id="j-notes"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-hdr"><span class="sec-title">🤖 Анализ поведения и паттернов</span></div>
+      <div id="j-ai"><div style="color:var(--mut);font-size:12px;">Добавьте минимум 3 сделки — панель начнёт искать закономерности.</div></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-hdr"><span class="sec-title">📈 Эквити-кривая и просадка</span></div>
+      <canvas id="equity-chart" width="680" height="200"></canvas>
+      <div class="prog-bg" style="margin-top:8px;"><div id="dd-fill" style="background:linear-gradient(90deg,var(--wrn),var(--err));width:0%;height:100%;"></div></div>
+      <div id="dd-label" style="font-size:12px;color:var(--mut);">Просадка от пика: <b>0%</b> (макс.: 0%)</div>
+    </div>
+
+    <div class="card">
+      <div class="sec-hdr"><span class="sec-title">🧠 Win Rate по причинам входа</span></div>
+      <div class="tbl-wrap" id="j-categories"><div style="color:var(--mut);font-size:12px;">Нет данных.</div></div>
+      <div class="sec-hdr" style="margin-top:12px;"><span class="sec-title">🛡 Риск-контроль (лимит 2% риска на сделку)</span></div>
+      <div id="j-risk"><div class="ok-box">✅ Лимит риска 1–2% соблюдён во всех сделках со стопом.</div></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-hdr">
+        <span class="sec-title">📒 Журнал закрытых сделок</span>
+        <button type="button" class="btn-del" style="padding:5px 9px;min-height:32px;font-size:12px;" onclick="clearJournal()">Очистить</button>
+      </div>
+      <div class="tbl-wrap"><table id="deals-table"></table></div>
+    </div>
+  </div>
+
+  <div class="tab-pane active" id="pane-ai">
+    <div class="card">
+      <div class="sec-hdr" style="cursor:pointer;" onclick="toggleStratDrawer()">
+        <span class="sec-title">⚙️ Параметры стратегии (<span id="strat-summary">Рост +25% / 6 мес.</span>)</span>
+        <span id="strat-arrow">▾</span>
+      </div>
+      <div id="strat-drawer" style="display:none;padding-top:6px;border-top:1px solid var(--bdr);">
+        <div class="grid-2">
+          <div class="fld"><label>Целевой рост (%)</label><input type="number" id="st-target" value="25" onchange="updateStrategyFromUI()"></div>
+          <div class="fld"><label>Горизонт (мес.)</label><input type="number" id="st-months" value="6" onchange="updateStrategyFromUI()"></div>
+        </div>
+        <div class="fld"><label>Фокус анализа</label>
+          <div id="aspect-chips">
+            <span class="chip active" onclick="toggleAspect(this)">Дивиденды и НДФЛ</span>
+            <span class="chip active" onclick="toggleAspect(this)">Ядро + Спутник</span>
+            <span class="chip active" onclick="toggleAspect(this)">Поведение из журнала</span>
+            <span class="chip" onclick="toggleAspect(this)">Сигналы алгоритма</span>
+            <span class="chip" onclick="toggleAspect(this)">Ставка ЦБ и ОФЗ</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <button type="button" class="btn-ai" style="flex:1;" onclick="quickPrompt('Проведи полный разбор портфеля по модели Ядро+Спутник, проверь дивиденды на 6 мес. с учётом статуса утверждения, оцени сигналы алгоритма и дай рекомендации с учётом моего поведенческого профиля из журнала сделок.')">⚔️ Разбор 2 ИИ</button>
+        <button type="button" class="btn-crit" style="flex:1;" onclick="quickPrompt('Найди главные риски перекоса, слабые стопы, дивидендные гэпы и опасные поведенческие паттерны в портфеле и журнале.', 'critic')">🛡️ Критик</button>
+      </div>
+      <div class="ai-chat" id="ai-chat"></div>
+      <div id="photo-preview-bar" style="display:none;margin-bottom:6px;align-items:center;gap:8px;">
+        <img id="photo-thumb" class="preview-thumb" style="margin:0;max-height:60px;" src="">
+        <button type="button" class="btn-del" style="padding:4px 8px;min-height:30px;" onclick="clearPhoto()">✕ Убрать фото</button>
+      </div>
+      <div class="chat-input-row">
+        <button type="button" class="btn-sec" style="flex:0 0 auto;padding:8px 10px;" onclick="document.getElementById('chat-photo-inp').click()">📷</button>
+        <button type="button" class="btn-sec" id="voice-btn" style="flex:0 0 auto;padding:8px 10px;" onclick="toggleVoiceInput()">🎤</button>
+        <input type="text" id="ai-prompt" placeholder="Спросить 2 ИИ по портфелю и журналу..." onkeydown="if(event.key==='Enter')sendAIMessage()">
+        <button type="button" class="btn-ai" style="flex: 0 0 auto;" onclick="sendAIMessage()">➤</button>
+      </div>
+      <input type="file" id="chat-photo-inp" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="handleChatPhoto(this)">
+    </div>
+  </div>
+</div>
+<nav class="mob-nav">
+  <button type="button" class="nav-btn" data-pane="pane-portfolio" onclick="switchPane(this)">💼<span>Портфель</span></button>
+  <button type="button" class="nav-btn" data-pane="pane-calendar" onclick="switchPane(this)">📅<span>Календарь</span></button>
+  <button type="button" class="nav-btn" data-pane="pane-journal" onclick="switchPane(this)">📒<span>Журнал</span></button>
+  <button type="button" class="nav-btn active" data-pane="pane-ai" onclick="switchPane(this)">🧠<span>ИИ (2 бота)</span></button>
+</nav>
+
+<div class="modal-bg" id="asset-modal">
+  <div class="modal">
+    <h3 id="asset-modal-title">Бумага в портфеле</h3>
+    <input type="hidden" id="edit-ticker" value="">
+    <div class="fld" style="position:relative;">
+      <label>Тикер или название (поиск по MOEX — «сбербанк», «ОФЗ», «LKOH»)</label>
+      <input id="a-ticker" placeholder="SBER" style="text-transform:uppercase;" oninput="onTickerSearch(this.value)" onblur="setTimeout(()=&gt;hideSuggest(),200)" autocomplete="off">
+      <div class="suggest" id="sec-suggest"></div>
+    </div>
+    <div class="grid-2">
+      <div class="fld"><label>Тип</label><select id="a-type"><option value="stock">Акция</option><option value="bond">Облигация</option><option value="fund">Фонд (БПИФ)</option></select></div>
+      <div class="fld"><label>Название</label><input id="a-name" placeholder="Сбербанк"></div>
+    </div>
+    <div class="grid-2">
+      <div class="fld"><label>Количество (шт.) *</label><input type="number" id="a-qty" step="any"></div>
+      <div class="fld"><label>Цена покупки (₽) *</label><input type="number" id="a-buy" step="any"></div>
+    </div>
+    <div class="grid-2">
+      <div class="fld"><label>Див./купон за 6м (₽/шт)</label><input type="number" id="a-div" step="any" placeholder="0"></div>
+      <div class="fld"><label>Цель роста за 6м (%)</label><input type="number" id="a-target" step="any" placeholder="15"></div>
+    </div>
+    <div class="grid-2">
+      <div class="fld"><label>Stop-Loss (₽)</label><input type="number" id="a-sl" step="any" placeholder="0"></div>
+      <div class="fld"><label>Take-Profit (₽)</label><input type="number" id="a-tp" step="any" placeholder="0"></div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+      <button type="button" class="btn-sec" onclick="closeModal('asset-modal')">Отмена</button>
+      <button type="button" class="btn-del" id="btn-del-asset" style="display:none;" onclick="deleteCurrentAsset()">🗑️ Удалить</button>
+      <button type="button" class="btn-ai" id="btn-close-to-journal" style="display:none;" onclick="closeAssetToJournal()">📒 В журнал</button>
+      <button type="button" class="btn-pri" style="flex:1;" onclick="saveAsset()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="deal-modal">
+  <div class="modal">
+    <h3>📒 Записать сделку в журнал</h3>
+    <div class="grid-2">
+      <div class="fld"><label>Дата</label><input type="date" id="d-date"></div>
+      <div class="fld"><label>Тикер *</label><input id="d-ticker" placeholder="SBER" style="text-transform:uppercase;"></div>
+    </div>
+    <div class="grid-2">
+      <div class="fld"><label>Класс актива</label><select id="d-cls"><option>Акции</option><option>Облигации</option><option>Фонды</option><option>Валюта</option><option>Сырьё</option><option>Крипта</option></select></div>
+      <div class="fld"><label>Направление</label><select id="d-dir"><option>Лонг</option><option>Шорт</option></select></div>
+    </div>
+    <div class="grid-2">
+      <div class="fld"><label>Объём сделки (% депозита) *</label><input type="number" id="d-size" step="0.1" placeholder="15"></div>
+      <div class="fld"><label>Причина входа</label><select id="d-cat"><option value="system">По системе</option><option value="impulse">Импульс</option><option value="tip">Чужой совет</option><option value="news">На новостях</option><option value="algo">По сигналу алгоритма</option><option value="plan">Закрытие по плану</option></select></div>
+    </div>
+    <div class="grid-2">
+      <div class="fld"><label>Цена входа *</label><input type="number" id="d-entry" step="any"></div>
+      <div class="fld"><label>Стоп-лосс (для расчёта R)</label><input type="number" id="d-stop" step="any"></div>
+    </div>
+    <div class="grid-2">
+      <div class="fld"><label>Цена выхода *</label><input type="number" id="d-exit" step="any"></div>
+      <div class="fld"><label>Комментарий</label><input id="d-note" placeholder="Логика сделки"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <button type="button" class="btn-sec" onclick="closeModal('deal-modal')">Отмена</button>
+      <button type="button" class="btn-pri" style="flex:1;" onclick="addDeal()">Сохранить в журнал</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="photo-modal">
+  <div class="modal">
+    <h3>📷 Импорт портфеля по скриншоту</h3>
+    <p style="font-size:12px;color:var(--mut);margin-bottom:8px;">Загрузите <b>скриншот экрана брокера</b> (PNG/JPG/WebP).</p>
+    <input type="file" id="import-photo-inp" accept="image/png,image/jpeg,image/webp" onchange="processPortfolioPhoto(this)">
+    <div id="import-status" style="margin-top:8px;font-size:13px;font-weight:700;"></div>
+    <div id="import-preview-list" style="margin-top:8px;"></div>
+    <div id="import-actions" style="display:none;margin-top:10px;gap:8px;">
+      <button type="button" class="btn-sec" onclick="closeModal('photo-modal')">Закрыть</button>
+      <button type="button" class="btn-pri" id="btn-apply-import" style="display:none;flex:1;" onclick="applyImportedAssets()">✅ Добавить в портфель</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="ai-modal">
+  <div class="modal">
+    <h3>🤖 Настройка 2 ИИ-аналитиков</h3>
+    <div class="fld"><label>Провайдер Бота №1 (Стратег + Фото)</label>
+      <select id="cfg-ai1-prov" onchange="document.getElementById('giga-box').style.display=(this.value==='gigachat')?'block':'none'">
+        <option value="openrouter">🌐 OpenRouter Free (Без VPN + Фото 📷)</option>
+        <option value="gigachat">🇷🇺 GigaChat API (Через HTTPS/локальный шлюз)</option>
+      </select>
+    </div>
+    <div class="fld"><label>API-ключ Бота №1 (sk-or-v1-... или GigaChat Key)</label><input type="password" id="cfg-ai1-key" placeholder="sk-or-v1-..."></div>
+    <div class="fld"><label>ID модели Бота №1</label><input id="cfg-ai1-model" placeholder="google/gemma-3-27b-it:free"></div>
+    <div id="giga-box" style="display: block;">
+      <div class="fld"><label>URL шлюза GigaChat (формат OpenAI)</label><input id="cfg-giga-proxy" placeholder="http://127.0.0.1:8765/chat"></div>
+    </div>
+    <div class="fld"><label>Провайдер Бота №2 (Жёсткий критик)</label>
+      <select id="cfg-ai2-prov">
+        <option value="openrouter">🌐 OpenRouter Free</option>
+        <option value="groq">⚡ GroqCloud Free (gsk_...)</option>
+        <option value="gigachat">🇷🇺 GigaChat (через Бота №1)</option>
+      </select>
+    </div>
+    <div class="fld"><label>ID модели Бота №2</label><input id="cfg-ai2-model" placeholder="meta-llama/llama-3.3-70b-instruct:free"></div>
+    <div class="fld"><label>API-ключ Бота №2 (необязательно — подхватит Ключ №1)</label><input type="password" id="cfg-ai2-key" placeholder="Оставьте пустым для общего ключа"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <button type="button" class="btn-sec" onclick="closeModal('ai-modal')">Отмена</button>
+      <button type="button" class="btn-ai" style="flex:1;" onclick="saveAISettings()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="cloud-modal">
+  <div class="modal">
+    <h3>☁️ Firebase и Telegram-сигналы</h3>
+    <div class="fld"><label>URL базы Firebase Realtime Database</label><input id="cfg-cloud-url" placeholder="https://project-default-rtdb.firebasedatabase.app"></div>
+    <div class="fld"><label>Секретный PIN-ключ пути</label><input id="cfg-pin" placeholder="my_secret_2026"></div>
+    <div class="grid-2">
+      <div class="fld"><label>Telegram Bot Token</label><input type="password" id="cfg-tg-token" placeholder="123456:ABC..."></div>
+      <div class="fld"><label>Telegram Chat ID</label><input type="password" id="cfg-tg-chat" placeholder="987654321"></div>
+    </div>
+    <div class="fld"><label>Порог Telegram-алерта (% движения цены)</label><input type="number" id="cfg-tg-alert" step="0.5" value="3"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <button type="button" class="btn-sec" onclick="closeModal('cloud-modal')">Отмена</button>
+      <button type="button" class="btn-pri" style="flex:1;" onclick="saveCloudSettings()">Подключить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="save-modal">
+  <div class="modal">
+    <h3>💾 Сохранить автономный файл</h3>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;background:var(--inp);padding:10px;border-radius:8px;border:1px solid var(--bdr);margin-bottom:8px;cursor:pointer;">
+      <input type="checkbox" id="save-with-keys" style="width:18px;height:18px;min-height:auto;">
+      <span>Вшить API-ключи и Firebase в файл (только для личного устройства)</span>
+    </label>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;background:var(--inp);padding:10px;border-radius:8px;border:1px solid var(--bdr);cursor:pointer;">
+      <input type="checkbox" id="save-strip-data" style="width:18px;height:18px;min-height:auto;">
+      <span>Выгрузить пустой шаблон (убрать портфель, журнал и чат)</span>
+    </label>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button type="button" class="btn-sec" onclick="closeModal('save-modal')">Отмена</button>
+      <button type="button" class="btn-pri" style="flex:1;" onclick="saveOfflineFile()">Скачать HTML</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" style="display: none;">Настройки ИИ сохранены</div>
+
+<script>
+let state = /*STATE_START*/{"portfolio":[{"ticker":"SBER","name":"Сбербанк","type":"stock","qty":20,"buyPrice":283,"curPrice":276.34,"div6m":0,"divDate":"","divConfirmed":false,"targetPct":0,"slPrice":0,"tpPrice":0},{"ticker":"X5","name":"КЦ ИКС 5","type":"stock","qty":1,"buyPrice":2001,"curPrice":2002.5,"div6m":0,"divDate":"","divConfirmed":false,"targetPct":0,"slPrice":0,"tpPrice":0},{"ticker":"TATNP","name":"Татнфт 3ап","type":"stock","qty":10,"buyPrice":561,"curPrice":526,"div6m":0,"divDate":"","divConfirmed":false,"targetPct":0,"slPrice":0,"tpPrice":0}],"calendar":[],"deals":[],"journalCapital":100000,"news":[{"title":"14.12.2026, 18-39 (мск) изменены значения верхней границы ценового коридора и диапазона оценки рыночных рисков ценной бумаги SU26231RMFS9 (ОФЗ 26231).","link":"https://www.moex.com/n107038","date":"2026-12-14 18:39","source":"MOEX","alert":false},{"title":"14.12.2026, 18-25 (мск) изменены значения верхней границы ценового коридора и диапазона оценки рыночных рисков ценной бумаги SU26231RMFS9 (ОФЗ 26231).","link":"https://www.moex.com/n107035","date":"2026-12-14 18:25","source":"MOEX","alert":false}],"newsMatched":false,"chatHistory":[{"role":"user","htmlText":"Проведи полный разбор портфеля по модели Ядро+Спутник, проверь дивиденды на 6 мес. с учётом статуса утверждения, оцени сигналы алгоритма и дай рекомендации с учётом моего поведенческого профиля из журнала сделок.","imgUrl":""},{"role":"user","htmlText":"привет","imgUrl":""},{"role":"user","htmlText":"привет","imgUrl":""}],"lastAIRequest":{"mode":"dual","text":"привет","img":""},"strategy":{"targetPct":25,"months":6,"aspects":["Дивиденды и НДФЛ","Ядро + Спутник","Поведение из журнала"]},"lastQuoteTs":1797347428764,"lastUpdateTs":1797248484910}/*STATE_END*/;
+
+let cfg = /*CFG_START*/{"ai1Provider":"gigachat","ai1Key":"","ai1Model":"google/gemma-3-27b-it:free","gigaProxy":"https://functions.yandexcloud.net/d4e9n02qinnc2tkk64jv","ai2Provider":"openrouter","ai2Key":"","ai2Model":"meta-llama/llama-3.3-70b-instruct:free","cloudUrl":"","pin":"default","tgToken":"","tgChat":"","tgAlert":3}/*CFG_END*/;
+
+const LS_STATE = 'invest_unified_state_v4';
+const LS_CFG = 'invest_unified_cfg_v4';
+const CAT_NAMES = { system: 'По системе', impulse: 'Импульс', tip: 'Чужой совет', news: 'На новостях', algo: 'Сигнал алгоритма', plan: 'Закрытие по плану' };
+const CAT_CLS = { system: 'cat-system', impulse: 'cat-impulse', tip: 'cat-tip', news: 'cat-news', algo: 'cat-news', plan: 'cat-plan' };
+let activeTicker = '', fbDebounceTimer = null, suggestTimer = null;
+
+function migrateAsset(a) {
+  if (!a || !a.ticker) return null;
+  const div6m = Number(a.div6m ?? a.divPerShare ?? 0) || 0;
+  return {
+    ticker: String(a.ticker).toUpperCase().trim(),
+    name: a.name || a.ticker,
+    type: ['stock', 'bond', 'fund'].includes(a.type) ? a.type : 'stock',
+    qty: Number(a.qty) || 0,
+    buyPrice: Number(a.buyPrice) || 0,
+    curPrice: Number(a.curPrice) || Number(a.buyPrice) || 0,
+    div6m,
+    divDate: a.divDate || '',
+    divConfirmed: Boolean(a.divConfirmed),
+    targetPct: Number(a.targetPct ?? a.growth6m ?? 0) || 0,
+    slPrice: Number(a.slPrice) || 0,
+    tpPrice: Number(a.tpPrice) || 0
+  };
+}
+
+try {
+  const sCfg = localStorage.getItem(LS_CFG);
+  if (sCfg) cfg = { ...cfg, ...JSON.parse(sCfg) };
+  let sState = null;
+  if (document.body.dataset.fromSavedFile !== '1') {
+    sState = localStorage.getItem(LS_STATE);
+    if (sState) state = { ...state, ...JSON.parse(sState) };
+    if (!sState) {
+      const v3 = localStorage.getItem('invest_unified_state_v3') || localStorage.getItem('invest_v2_state');
+      if (v3) {
+        const old = JSON.parse(v3);
+        state = { ...state, ...old, portfolio: (old.portfolio || []).map(migrateAsset).filter(Boolean) };
+      }
+    }
+  }
+  if ((!state.deals || !state.deals.length) && localStorage.getItem('td_deals')) {
+    const oldDeals = JSON.parse(localStorage.getItem('td_deals') || '[]');
+    if (Array.isArray(oldDeals) && oldDeals.length) {
+      state.deals = oldDeals.map(d => ({ ...d, capRiskPct: (d.riskPct && d.sizePct) ? +((d.sizePct * d.riskPct) / 100).toFixed(2) : null }));
+      const oldCap = parseFloat(localStorage.getItem('td_capital'));
+      if (oldCap > 0) state.journalCapital = oldCap;
+    }
+  }
+  if (localStorage.getItem('invest_theme') === 'dark') document.body.classList.add('dark');
+} catch (e) {}
+if (state.portfolio.length) state.portfolio = state.portfolio.map(migrateAsset).filter(Boolean);
+
+const $ = id => document.getElementById(id);
+const escHtml = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const decodeHtml = s => { const t = document.createElement('textarea'); t.innerHTML = String(s || ''); return t.value; };
+const fmtNum = (v, dec = 2) => Number(v || 0).toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: dec });
+const fmtRub = v => Number(v || 0).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + ' ₽';
+const parseNum = str => parseFloat(String(str || '').replace(',', '.'));
+const todayISO = () => new Date().toISOString().slice(0, 10);
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3000);
+}
+function saveLocal(touchTs = true) {
+  if (touchTs) state.lastUpdateTs = Date.now();
+  try { localStorage.setItem(LS_STATE, JSON.stringify(state)); localStorage.setItem(LS_CFG, JSON.stringify(cfg)); } catch (e) {}
+  if (cfg.cloudUrl) {
+    clearTimeout(fbDebounceTimer);
+    fbDebounceTimer = setTimeout(() => { if (typeof syncToFirebase === 'function') syncToFirebase(); }, 3000);
+  }
+}
+function toggleTheme() {
+  const dark = document.body.classList.toggle('dark');
+  try { localStorage.setItem('invest_theme', dark ? 'dark' : 'light'); } catch (e) {}
+  renderJournal();
+}
+const openModal = id => { const el = $(id); if (el) el.classList.add('show'); };
+const closeModal = id => { const el = $(id); if (el) el.classList.remove('show'); };
+function switchPane(btn) {
+  const target = btn.dataset.pane;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === target));
+  if (target === 'pane-journal') renderJournal();
+}
+
+function estimateNextDate(payDates) {
+  if (!Array.isArray(payDates) || !payDates.length) return '';
+  const last = String(payDates[payDates.length - 1]).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(last)) return '';
+  const d = new Date(last + 'T00:00:00');
+  const today = todayISO();
+  while (d.toISOString().slice(0, 10) <= today) d.setFullYear(d.getFullYear() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+function syncInputsFromState() {
+  if (!Array.isArray(state.deals)) state.deals = [];
+  if (!state.journalCapital) state.journalCapital = 100000;
+  if (!state.strategy?.aspects) state.strategy.aspects = ['Дивиденды и НДФЛ', 'Ядро + Спутник', 'Поведение из журнала'];
+  $('j-capital').value = state.journalCapital;
+  $('st-target').value = state.strategy?.targetPct || 25;
+  $('st-months').value = state.strategy?.months || 6;
+  $('strat-summary').textContent = `Рост +${state.strategy?.targetPct || 25}% / ${state.strategy?.months || 6} мес.`;
+  document.querySelectorAll('#aspect-chips .chip').forEach(c => c.classList.toggle('active', state.strategy.aspects.includes(c.textContent.trim())));
+  const a1 = cfg.ai1Key ? 1 : 0, a2 = (cfg.ai2Key || /^sk-or-/.test(cfg.ai1Key || '')) ? 1 : 0;
+  $('btn-ai-hdr').textContent = `🤖 ИИ (${a1 + a2}/2)`;
+  const clBtn = $('btn-cloud-hdr');
+  clBtn.classList.toggle('ok', Boolean(cfg.cloudUrl));
+  clBtn.textContent = cfg.cloudUrl ? '☁️ Онлайн' : '☁️ База';
+  $('giga-box').style.display = cfg.ai1Provider === 'gigachat' ? 'block' : 'none';
+}
+
+function recalcAll() {
+  let totalBuy = 0, totalCur = 0, totalNetDiv = 0, sumStock = 0, sumBond = 0, sumFund = 0;
+  state.portfolio.forEach(a => {
+    const qty = Number(a.qty) || 0, buy = Number(a.buyPrice) || 0, cur = Number(a.curPrice) || buy, val = qty * cur;
+    totalBuy += qty * buy; totalCur += val;
+    totalNetDiv += qty * (Number(a.div6m) || 0) * (a.type === 'fund' ? 1 : 0.87);
+    if (a.type === 'bond') sumBond += val; else if (a.type === 'fund') sumFund += val; else sumStock += val;
+  });
+
+  const pnl = totalCur - totalBuy, pnlPct = totalBuy > 0 ? (pnl / totalBuy) * 100 : 0;
+  const divYieldPct = totalCur > 0 ? (totalNetDiv / totalCur) * 100 : 0;
+  const totalWithDivPct = totalBuy > 0 ? ((pnl + totalNetDiv) / totalBuy) * 100 : 0;
+  const targetPct = Number(state.strategy?.targetPct) || 25;
+
+  $('kpi-total').textContent = fmtRub(totalCur);
+  const pnlEl = $('kpi-pnl');
+  pnlEl.textContent = `${pnl >= 0 ? '+' : ''}${fmtRub(pnl)} (${pnl >= 0 ? '+' : ''}${fmtNum(pnlPct, 1)}%)`;
+  pnlEl.className = 'kpi-sub ' + (pnl >= 0 ? 'pos' : 'neg');
+  $('kpi-div').textContent = `+${fmtRub(totalNetDiv)}`;
+  $('kpi-div-yield').textContent = `+${fmtNum(divYieldPct, 1)}% к портфелю (после НДФЛ)`;
+
+  $('goal-lbl').textContent = `Цель: +${targetPct}% за ${state.strategy?.months || 6}м`;
+  const factBar = Math.max(0, Math.min(100, (pnlPct / targetPct) * 100));
+  const divBar = Math.max(0, Math.min(100 - factBar, (divYieldPct / targetPct) * 100));
+  $('prog-fact').style.width = factBar.toFixed(1) + '%';
+  $('prog-div').style.width = divBar.toFixed(1) + '%';
+  $('goal-sub').innerHTML = `<span>Факт: <b>${pnlPct >= 0 ? '+' : ''}${fmtNum(pnlPct, 1)}%</b></span><span>С див.: <b>${totalWithDivPct >= 0 ? '+' : ''}${fmtNum(totalWithDivPct, 1)}%</b></span>`;
+
+  let pStock = totalCur > 0 ? Math.round((sumStock / totalCur) * 100) : 0;
+  let pBond = totalCur > 0 ? Math.round((sumBond / totalCur) * 100) : 0;
+  let pFund = totalCur > 0 ? Math.round((sumFund / totalCur) * 100) : 0;
+  if (totalCur > 0) {
+    const drift = 100 - pStock - pBond - pFund;
+    if (drift !== 0) {
+      const sizes = [pStock, pBond, pFund], idxMax = sizes.indexOf(Math.max(...sizes));
+      if (idxMax === 0) pStock += drift; else if (idxMax === 1) pBond += drift; else pFund += drift;
+    }
+  }
+  $('bar-stock').style.width = pStock + '%'; $('bar-bond').style.width = pBond + '%'; $('bar-fund').style.width = pFund + '%';
+  $('alloc-lbl').textContent = `Акции ${pStock}% • Облигации ${pBond}% • Фонды ${pFund}%`;
+
+  renderPortfolio();
+  renderCalendar();
+  renderJournal();
+}
+
+function renderPortfolio() {
+  const list = $('portfolio-list');
+  if (!state.portfolio.length) {
+    list.innerHTML = '<div style="text-align:center;color:var(--mut);padding:16px;">Портфель пуст. Нажмите «📷 Фото» или «➕ Бумага».</div>';
+    return;
+  }
+  const typeNames = { stock: 'Акция', bond: 'Облигация', fund: 'Фонд' };
+  list.innerHTML = state.portfolio.map(a => {
+    const qty = Number(a.qty) || 0, buy = Number(a.buyPrice) || 0, cur = Number(a.curPrice) || buy, val = qty * cur;
+    const diff = val - qty * buy, diffPct = buy > 0 ? ((cur - buy) / buy) * 100 : 0;
+    const netDiv = qty * (Number(a.div6m) || 0) * (a.type === 'fund' ? 1 : 0.87);
+    const rr = (a.slPrice > 0 && a.tpPrice > 0 && cur > a.slPrice) ? ((a.tpPrice - cur) / (cur - a.slPrice)).toFixed(1) : null;
+    const divBadge = (netDiv > 0 && a.divDate)
+      ? (a.divConfirmed ? `<span class="pill-ok">✅ Утв. ${escHtml(a.divDate)}</span>` : `<span class="pill-est">⏳ Предп. ${escHtml(a.divDate)}</span>`)
+      : '';
+    return `<div class="asset-item" onclick="openEditAsset('${escHtml(a.ticker)}')">
+      <div class="asset-top">
+        <div><b>${escHtml(a.ticker)}</b> <span style="color:var(--mut);">${escHtml(a.name || '')}</span> <span class="badge">${typeNames[a.type] || 'Акция'}</span></div>
+        <div style="text-align:right;"><b>${fmtRub(val)}</b><div class="${diff >= 0 ? 'pos' : 'neg'}" style="font-size:12px;font-weight:700;">${diff >= 0 ? '+' : ''}${fmtRub(diff)} (${diff >= 0 ? '+' : ''}${fmtNum(diffPct, 1)}%)</div></div>
+      </div>
+      <div class="asset-meta"><span>${fmtNum(qty, 4)} шт. • Ср: ${fmtNum(buy)} ₽ ➔ ${fmtNum(cur)} ₽</span>${netDiv > 0 ? `<span class="pos">💰 Див: +${fmtRub(netDiv)}</span>` : ''}</div>
+      ${divBadge ? `<div class="asset-meta" style="margin-top:3px;">${divBadge}</div>` : ''}
+      ${(a.slPrice > 0 || a.tpPrice > 0) ? `<div class="asset-meta" style="margin-top:3px;"><span>${a.slPrice > 0 ? `🛑 SL: ${fmtNum(a.slPrice)} ₽` : ''} ${a.tpPrice > 0 ? `🎯 TP: ${fmtNum(a.tpPrice)} ₽` : ''}</span>${rr ? `<span>R:R = <b>1:${rr}</b></span>` : ''}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function onTickerSearch(q) {
+  const box = $('sec-suggest'); q = (q || '').trim(); clearTimeout(suggestTimer);
+  if (q.length < 2) { box.classList.remove('show'); box.innerHTML = ''; return; }
+  suggestTimer = setTimeout(() => searchMoexSecurities(q), 300);
+}
+const hideSuggest = () => $('sec-suggest').classList.remove('show');
+
+async function searchMoexSecurities(q) {
+  const box = $('sec-suggest');
+  try {
+    const res = await fetch(`https://iss.moex.com/iss/securities.json?q=${encodeURIComponent(q)}&is_trading=1&limit=10&iss.meta=off&iss.only=securities`);
+    if (!res.ok) throw 0;
+    const data = await res.json();
+    const cols = data.securities?.columns || [];
+    const iT = cols.indexOf('secid'), iN = cols.indexOf('shortname'), iP = cols.indexOf('primary_boardid'), iTy = cols.indexOf('type'), iGrp = cols.indexOf('group');
+    const rows = (data.securities?.data || []).filter(r => {
+      const bid = iP >= 0 ? String(r[iP] || '') : '';
+      return !bid || ['TQBR', 'TQTF', 'TQOB', 'TQCB', 'EQOB'].includes(bid);
+    }).slice(0, 7);
+
+    box.innerHTML = rows.length ? rows.map(r => {
+      const ty = (iTy >= 0 ? String(r[iTy] || '') : '').toLowerCase();
+      const grp = (iGrp >= 0 ? String(r[iGrp] || '') : '').toLowerCase();
+      const t = (grp.includes('bonds') || ty.includes('bond')) ? 'bond' : ((ty.includes('etf') || ty.includes('fund') || ty.includes('pif')) ? 'fund' : 'stock');
+      const sec = String(r[iT] || ''), nm = String(r[iN] || sec);
+      return `<div class="sug-item" onmousedown="pickSuggest('${escHtml(sec)}','${escHtml(nm.replace(/'/g, ''))}','${t}')"><b>${escHtml(sec)}</b> — ${escHtml(nm)} <span style="color:var(--mut);font-size:11px;">(${t === 'bond' ? 'облигация' : t === 'fund' ? 'фонд' : 'акция'})</span></div>`;
+    }).join('') : '<div class="sug-item" style="color:var(--mut);">Ничего не найдено на MOEX</div>';
+    box.classList.add('show');
+  } catch (e) {
+    box.innerHTML = '<div class="sug-item" style="color:var(--mut);">Поиск недоступен — введите тикер вручную</div>';
+    box.classList.add('show');
+  }
+}
+function pickSuggest(ticker, name, type) {
+  $('a-ticker').value = ticker;
+  $('a-name').value = name;
+  $('a-type').value = type;
+  hideSuggest();
+  Promise.all([fetchMoexQuote({ ticker, type }), fetchMoexDividendInfo(ticker, type)]).then(([p, divInfo]) => {
+    if (p > 0 && !$('a-buy').value) $('a-buy').value = p;
+    if (divInfo?.amount > 0 && !$('a-div').value) $('a-div').value = divInfo.amount;
+    if (p > 0) toast(`${ticker}: цена ${fmtNum(p)} ₽${divInfo?.amount > 0 ? ` • див. ${fmtNum(divInfo.amount)} ₽` : ''}`);
+  });
+}
+
+function openAddAsset() {
+  activeTicker = '';
+  $('edit-ticker').value = '';
+  $('asset-modal-title').textContent = '➕ Добавить бумагу';
+  ['a-ticker', 'a-name', 'a-qty', 'a-buy', 'a-div', 'a-target', 'a-sl', 'a-tp'].forEach(id => $(id).value = '');
+  $('a-type').value = 'stock';
+  $('btn-del-asset').style.display = 'none';
+  $('btn-close-to-journal').style.display = 'none';
+  openModal('asset-modal');
+}
+
+function openEditAsset(ticker) {
+  const a = state.portfolio.find(x => x.ticker === ticker);
+  if (!a) return;
+  activeTicker = ticker;
+  $('edit-ticker').value = ticker;
+  $('asset-modal-title').textContent = `✏️ ${a.ticker} (${a.name || ''})`;
+  $('a-ticker').value = a.ticker;
+  $('a-type').value = a.type || 'stock';
+  $('a-name').value = a.name || '';
+  $('a-qty').value = a.qty;
+  $('a-buy').value = a.buyPrice;
+  $('a-div').value = a.div6m || '';
+  $('a-target').value = a.targetPct || '';
+  $('a-sl').value = a.slPrice || '';
+  $('a-tp').value = a.tpPrice || '';
+  $('btn-del-asset').style.display = 'inline-block';
+  $('btn-close-to-journal').style.display = 'inline-block';
+  openModal('asset-modal');
+}
+
+function saveAsset() {
+  const ticker = $('a-ticker').value.trim().toUpperCase();
+  const qty = parseNum($('a-qty').value);
+  const buyPrice = parseNum($('a-buy').value);
+  if (!ticker || !qty || qty <= 0 || !buyPrice || buyPrice <= 0) {
+    toast('Укажите тикер, количество и цену покупки');
+    return;
+  }
+  const prev = state.portfolio.find(x => x.ticker === (activeTicker || ticker));
+  const obj = {
+    ticker,
+    type: $('a-type').value,
+    name: $('a-name').value.trim() || ticker,
+    qty,
+    buyPrice,
+    curPrice: prev ? prev.curPrice : buyPrice,
+    div6m: parseNum($('a-div').value) || 0,
+    divDate: prev ? (prev.divDate || '') : '',
+    divConfirmed: prev ? Boolean(prev.divConfirmed) : false,
+    targetPct: parseNum($('a-target').value) || 0,
+    slPrice: parseNum($('a-sl').value) || 0,
+    tpPrice: parseNum($('a-tp').value) || 0
+  };
+  if (activeTicker) {
+    const idx = state.portfolio.findIndex(x => x.ticker === activeTicker);
+    if (idx >= 0) state.portfolio[idx] = obj;
+  } else {
+    state.portfolio.push(obj);
+  }
+  closeModal('asset-modal');
+  saveLocal();
+  recalcAll();
+  toast(`${ticker} сохранён — обновляю MOEX...`);
+  refreshMarketAndNews(true, true);
+}
+
+function deleteCurrentAsset() {
+  if (!activeTicker) return;
+  const t = activeTicker;
+  state.calendar = state.calendar.filter(c => !(c.auto && c.ticker === t));
+  state.portfolio = state.portfolio.filter(x => x.ticker !== t);
+  closeModal('asset-modal');
+  saveLocal();
+  recalcAll();
+  toast(`Позиция ${t} удалена`);
+}
+
+function closeAssetToJournal() {
+  const a = state.portfolio.find(x => x.ticker === activeTicker);
+  if (!a) return;
+  const totalCap = state.portfolio.reduce((s, x) => s + (x.qty * (x.curPrice || x.buyPrice)), 0) || state.journalCapital || 100000;
+  const sizePct = +(((a.qty * a.buyPrice) / totalCap) * 100).toFixed(1);
+  const clsMap = { stock: 'Акции', bond: 'Облигации', fund: 'Фонды' };
+
+  closeModal('asset-modal');
+  $('d-date').value = todayISO();
+  $('d-ticker').value = a.ticker;
+  $('d-cls').value = clsMap[a.type] || 'Акции';
+  $('d-dir').value = 'Лонг';
+  $('d-size').value = sizePct || 10;
+  $('d-entry').value = a.buyPrice;
+  $('d-stop').value = a.slPrice || '';
+  $('d-exit').value = a.curPrice || a.buyPrice;
+  $('d-cat').value = 'plan';
+  $('d-note').value = `Закрыто из портфеля (${a.qty} шт.)`;
+  openModal('deal-modal');
+  toast('Проверьте цену выхода и сохраните сделку в журнал');
+}
+
+function renderCalendar() {
+  const wrap = $('calendar-list');
+  if (!state.calendar.length) {
+    wrap.innerHTML = '<div style="color:var(--mut);font-size:13px;">Событий пока нет — нажмите 🔄, авто-дивиденды подтянутся с MOEX.</div>';
+    return;
+  }
+  const icons = { div: '💰', cbr: '🏦', rep: '📊' };
+  const sorted = [...state.calendar].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  wrap.innerHTML = sorted.map(c => {
+    const badge = c.auto ? (c.confirmed ? '<span class="pill-ok">✅ Утв.</span>' : '<span class="pill-est">⏳ Предп.</span>') : '';
+    const delIdx = state.calendar.indexOf(c);
+    return `<div class="cal-item ${c.auto ? 'auto-div' : ''} ${c.auto && c.confirmed ? 'confirmed' : ''}">
+      <div style="flex:1;min-width:0;"><b>${icons[c.type] || '📌'} ${escHtml(c.date)}</b> — ${escHtml(c.text)} ${badge}</div>
+      <button type="button" class="btn-del" style="padding:3px 8px;min-height:30px;${c.auto ? 'opacity:0.7;' : ''}" onclick="delCalEvent(${delIdx})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function addCalEvent() {
+  const date = $('cal-date').value || todayISO(), type = $('cal-type').value, text = $('cal-text').value.trim();
+  if (!text) return toast('Введите описание события');
+  state.calendar.push({ date, type, text });
+  $('cal-text').value = '';
+  saveLocal();
+  renderCalendar();
+  toast('Событие добавлено');
+}
+
+function delCalEvent(idx) {
+  state.calendar.splice(idx, 1);
+  saveLocal();
+  renderCalendar();
+}
+
+function upsertDividendCalendarEvent(ticker, name, divInfo) {
+  if (!divInfo || !divInfo.date) return;
+  const idx = state.calendar.findIndex(c => c.auto && c.ticker === ticker);
+  const ev = {
+    auto: true, ticker, type: 'div', date: divInfo.date,
+    text: `${ticker} — выплата ${fmtNum(divInfo.amount)} ₽/шт${name ? ` (${name})` : ''}`,
+    amount: divInfo.amount, confirmed: Boolean(divInfo.confirmed)
+  };
+  if (idx >= 0) {
+    const prev = state.calendar[idx], wasConfirmed = Boolean(prev.confirmed);
+    state.calendar[idx] = { ...prev, ...ev };
+    if (!wasConfirmed && ev.confirmed) toast(`✅ ${ticker}: утверждены выплаты ${fmtNum(ev.amount)} ₽ на ${ev.date}`);
+  } else {
+    state.calendar.push(ev);
+  }
+}
+
+async function fetchMoexQuote(a) {
+  const market = a.type === 'bond' ? 'bonds' : 'shares';
+  const boards = a.type === 'bond' ? ['TQOB', 'TQCB'] : (a.type === 'fund' ? ['TQTF'] : ['TQBR']);
+  for (const board of boards) {
+    try {
+      const res = await fetch(`https://iss.moex.com/iss/engines/stock/markets/${market}/boards/${board}/securities/${encodeURIComponent(a.ticker)}.json?iss.meta=off&iss.only=marketdata,securities`);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const mdCols = data.marketdata?.columns || [], mdRow = data.marketdata?.data?.[0] || [];
+      const secCols = data.securities?.columns || [], secRow = data.securities?.data?.[0] || [];
+      const lastIdx = mdCols.indexOf('LAST'), prevIdx = secCols.indexOf('PREVPRICE'), faceIdx = secCols.indexOf('FACEVALUE');
+      let price = (lastIdx >= 0 && mdRow[lastIdx]) ? mdRow[lastIdx] : (prevIdx >= 0 ? secRow[prevIdx] : 0);
+      if (price > 0) {
+        if (a.type === 'bond') price = +((price / 100) * ((faceIdx >= 0 && secRow[faceIdx]) ? secRow[faceIdx] : 1000)).toFixed(2);
+        return price;
+      }
+    } catch (e) {}
+  }
+  return 0;
+}
+
+async function fetchMoexDividendInfo(ticker, type) {
+  const today = todayISO();
+  try {
+    if (type === 'bond') {
+      const res = await fetch(`https://iss.moex.com/iss/statistics/engines/stock/markets/bonds/bondization/${encodeURIComponent(ticker)}.json?iss.meta=off&iss.only=coupons`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      const cols = data.coupons?.columns || [], rows = data.coupons?.data || [];
+      const iD = cols.indexOf('coupondate'), iV = cols.indexOf('value_rub'), iVo = cols.indexOf('value');
+      if (iD < 0) return null;
+      const future = rows.map(r => ({ date: String(r[iD] || '').slice(0, 10), amount: parseFloat(r[iV] || r[iVo]) || 0 }))
+        .filter(x => x.date >= today && x.amount > 0).sort((a, b) => a.date.localeCompare(b.date));
+      return future.length ? { amount: +future[0].amount.toFixed(2), date: future[0].date, confirmed: true } : null;
+    }
+
+    if (type === 'stock') {
+      const res = await fetch(`https://iss.moex.com/iss/securities/${encodeURIComponent(ticker)}/dividends.json?iss.meta=off`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      const cols = data.dividends?.columns || [], rows = data.dividends?.data || [];
+      const iDate = cols.indexOf('registryclosedate'), iVal = cols.indexOf('value');
+      if (iDate < 0 || iVal < 0 || !rows.length) return null;
+      const parsed = rows.map(r => ({ date: String(r[iDate] || '').slice(0, 10), amount: parseFloat(r[iVal]) || 0 }))
+        .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.date) && x.amount > 0).sort((a, b) => a.date.localeCompare(b.date));
+      const future = parsed.filter(x => x.date >= today);
+      if (future.length) return { amount: +future[0].amount.toFixed(2), date: future[0].date, confirmed: true };
+      const last = parsed[parsed.length - 1];
+      if (last) {
+        const est = estimateNextDate(parsed.map(p => p.date));
+        if (est) return { amount: +last.amount.toFixed(2), date: est, confirmed: false };
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function refreshMarketAndNews(manual = false, silent = true) {
+  const now = Date.now();
+  if (!manual && state.lastQuoteTs && (now - state.lastQuoteTs) < 5 * 60 * 1000) return;
+
+  const alerts = [];
+  await Promise.allSettled(state.portfolio.map(async a => {
+    const [price, divInfo] = await Promise.all([
+      fetchMoexQuote(a),
+      a.type !== 'fund' ? fetchMoexDividendInfo(a.ticker, a.type) : Promise.resolve(null)
+    ]);
+    if (price > 0) {
+      const prev = a.curPrice || a.buyPrice;
+      a.curPrice = price;
+      const chgPct = prev > 0 ? Math.abs(((price - prev) / prev) * 100) : 0;
+      if (chgPct >= (cfg.tgAlert || 3)) alerts.push(`${a.ticker}: ${fmtNum(price)} ₽ (${price >= prev ? '+' : ''}${(((price - prev) / prev) * 100).toFixed(1)}%)`);
+      if (a.slPrice > 0 && price <= a.slPrice) alerts.push(`🛑 Stop-Loss ${a.ticker}: ${fmtNum(price)} ₽ <= ${fmtNum(a.slPrice)} ₽`);
+      if (a.tpPrice > 0 && price >= a.tpPrice) alerts.push(`🎯 Take-Profit ${a.ticker}: ${fmtNum(price)} ₽ >= ${fmtNum(a.tpPrice)} ₽`);
+    }
+    if (divInfo && divInfo.amount > 0) {
+      upsertDividendCalendarEvent(a.ticker, a.name, divInfo);
+      if (!a.divConfirmed || divInfo.confirmed || a.div6m < divInfo.amount) a.div6m = divInfo.amount;
+      a.divDate = divInfo.date;
+      a.divConfirmed = Boolean(divInfo.confirmed);
+    }
+  }));
+
+  state.lastQuoteTs = Date.now();
+  $('moex-dot').classList.add('live');
+  $('moex-time').textContent = `(MOEX ${new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })})`;
+  saveLocal(false);
+  recalcAll();
+  await loadNews();
+
+  if (alerts.length && typeof sendTelegram === 'function') sendTelegram('📊 Сигналы Инвест-Терминала:\n' + alerts.join('\n'));
+  if (manual) toast('Котировки, дивиденды и топ-3 новостей обновлены');
+}
+
+function parseXmlRss(xmlText) {
+  const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+  if (doc.querySelector('parsererror')) return [];
+  return Array.from(doc.querySelectorAll('item')).slice(0, 25).map(it => ({
+    title: decodeHtml(it.querySelector('title')?.textContent || '').trim(),
+    link: it.querySelector('link')?.textContent?.trim() || '#',
+    pubDate: it.querySelector('pubDate')?.textContent?.trim() || '',
+    description: decodeHtml(it.querySelector('description')?.textContent || '').trim(),
+    source: 'РБК'
+  }));
+}
+
+async function fetchRbcNews() {
+  const feeds = ['https://rssexport.rbc.ru/rbcnews/news/quote/full.rss', 'https://rssexport.rbc.ru/rbcnews/news/30/full.rss'];
+  for (const FEED_URL of feeds) {
+    try {
+      const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(FEED_URL)}`);
+      if (r.ok) {
+        const items = parseXmlRss((await r.json()).contents || '');
+        if (items.length) return items;
+      }
+    } catch (e) {}
+    try {
+      const r = await fetch(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(FEED_URL)}`);
+      if (r.ok) {
+        const items = parseXmlRss(await r.text());
+        if (items.length) return items;
+      }
+    } catch (e) {}
+  }
+  return [];
+}
+
+async function fetchMoexSitenews() {
+  try {
+    const res = await fetch('https://iss.moex.com/iss/sitenews.json?iss.meta=off&limit=35');
+    if (!res.ok) return [];
+    const data = await res.json();
+    const cols = data.sitenews?.columns || [], iT = cols.indexOf('title'), iId = cols.indexOf('id'), iD = cols.indexOf('published_at');
+    return (data.sitenews?.data || []).map(r => ({
+      title: decodeHtml(iT >= 0 ? r[iT] : '').trim(),
+      link: `https://www.moex.com/n${iId >= 0 ? r[iId] : ''}`,
+      pubDate: iD >= 0 ? String(r[iD] || '') : '',
+      description: '',
+      source: 'MOEX'
+    }));
+  } catch (e) { return []; }
+}
+
+const isTechNoise = t => /коридора\s+репо|ставки\s+переноса|риск-параметров|порядке\s+сбора\s+заявок|об\s+изменении\s+параметров|дискретный\s+аукцион|клирингов|обеспечения\s+по\s+сделкам|регистрации\s+(программы|выпуска|дополнительного|изменений)|итоги\s+выпуска|присвоении\s+идентификационного|включении\s+ценных\s+бумаг|прекращении\s+торгов|допуске\s+ценных\s+бумаг|начале\s+торгов\s+облигациями|раскрыты\s+дополнительные|о\s+совершении\s+сделки|изменение\s+уставного/i.test(t || '');
+
+async function loadNews() {
+  const newsWrap = $('news-list');
+  const [rbc, moexNews] = await Promise.all([fetchRbcNews(), fetchMoexSitenews()]);
+  if (!rbc.length && !moexNews.length) {
+    newsWrap.innerHTML = '<div class="news-item alert">⚠️ Новости временно недоступны — нажмите 🔄.</div>';
+    return;
+  }
+
+  const seen = new Set(), exact = [], macro = [], other = [];
+  const pKeys = state.portfolio.flatMap(a => [a.ticker.toLowerCase(), (a.name || '').toLowerCase().split(' ')[0]]).filter(k => k.length > 2);
+  const mKeys = ['дивиденд', 'дивидендн', 'ставк', 'центробанк', 'цб рф', 'офз', 'индекс мосбиржи', 'инфляц', 'рубл', 'нефт', 'санкц'];
+
+  for (const it of [...rbc, ...moexNews]) {
+    if (!it.title || isTechNoise(it.title)) continue;
+    const key = it.title.toLowerCase().replace(/[^а-яёa-z0-9]/gi, '').slice(0, 45);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    const txt = (it.title + ' ' + (it.description || '')).toLowerCase();
+    if (pKeys.some(k => txt.includes(k))) exact.push(it);
+    else if (mKeys.some(k => txt.includes(k))) macro.push(it);
+    else other.push(it);
+  }
+
+  exact.sort((a, b) => (pKeys.some(k => b.title.toLowerCase().includes(k)) ? 1 : 0) - (pKeys.some(k => a.title.toLowerCase().includes(k)) ? 1 : 0));
+  const pool = exact.length ? exact : (macro.length ? macro : other);
+  state.newsMatched = exact.length > 0;
+  state.news = pool.slice(0, 3).map(it => ({
+    title: it.title, link: it.link, date: (it.pubDate || '').slice(0, 16), source: it.source || '',
+    alert: /упал|обвал|санкц|отмен|убыт|повыс/i.test(it.title || '')
+  }));
+
+  newsWrap.innerHTML = (state.newsMatched ? '' : '<div class="news-item" style="border-left:3px solid var(--wrn);">ℹ️ По тикерам тихо — топ-3 новостей рынка:</div>') +
+    state.news.map(n => `<div class="news-item ${n.alert ? 'alert' : ''}"><small style="color:var(--mut);">${escHtml(n.date)}${n.source ? ' • ' + escHtml(n.source) : ''}</small><a href="${escHtml(n.link)}" target="_blank" rel="noopener">${escHtml(n.title)}</a></div>`).join('');
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state.portfolio.length) refreshMarketAndNews(false, true);
+});
+
+function recomputeJournal() {
+  const v = parseNum($('j-capital').value);
+  if (v > 0) state.journalCapital = v;
+  saveLocal(); renderJournal();
+}
+
+function addDeal() {
+  const ticker = $('d-ticker').value.trim().toUpperCase(), sizePct = parseNum($('d-size').value);
+  const entry = parseNum($('d-entry').value), exit = parseNum($('d-exit').value), stop = parseNum($('d-stop').value);
+  if (!ticker || !sizePct || sizePct <= 0 || isNaN(entry) || entry <= 0 || isNaN(exit) || exit <= 0) return toast('Заполните тикер, объём (%), вход и выход');
+  const cap = Number(state.journalCapital) || 100000, dirStr = $('d-dir').value, dir = dirStr === 'Шорт' ? -1 : 1;
+  const profitPct = dir * ((exit - entry) / entry) * 100, profitVal = ((sizePct / 100) * cap) * (profitPct / 100);
+  let stopDistPct = null, capRiskPct = null;
+  if (!isNaN(stop) && stop > 0 && stop !== entry) {
+    stopDistPct = (Math.abs(entry - stop) / entry) * 100;
+    capRiskPct = +((sizePct * stopDistPct) / 100).toFixed(2);
+  }
+  state.deals.push({
+    date: $('d-date').value || todayISO(), ticker, cls: $('d-cls').value, dir: dirStr, sizePct, entry,
+    stop: isNaN(stop) ? 0 : stop, exit, profitPct: +profitPct.toFixed(2), profitVal: +profitVal.toFixed(2),
+    capRiskPct, rMult: stopDistPct ? +(profitPct / stopDistPct).toFixed(2) : null, cat: $('d-cat').value, note: $('d-note').value.trim()
+  });
+  ['d-ticker', 'd-entry', 'd-stop', 'd-exit', 'd-note'].forEach(id => $(id).value = '');
+  closeModal('deal-modal'); saveLocal(); renderJournal(); toast(`Сделка ${ticker} записана`);
+}
+
+function delDeal(idx) { state.deals.splice(idx, 1); saveLocal(); renderJournal(); }
+function clearJournal() { if (state.deals.length && confirm('Очистить журнал сделок?')) { state.deals = []; saveLocal(); renderJournal(); } }
+function exportJournalJSON() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ deals: state.deals, capital: state.journalCapital }, null, 2)], { type: 'application/json' }));
+  a.download = 'trader_journal.json'; a.click(); URL.revokeObjectURL(a.href);
+}
+
+function computeJournalMetrics() {
+  const list = state.deals || [], cap = Number(state.journalCapital) || 100000, n = list.length;
+  const wins = list.filter(d => d.profitVal > 0), losses = list.filter(d => d.profitVal <= 0);
+  const grossProfit = wins.reduce((s, d) => s + d.profitVal, 0), grossLoss = Math.abs(losses.reduce((s, d) => s + d.profitVal, 0));
+  let sharpe = null;
+  if (n > 2) {
+    const rets = list.map(d => (d.profitVal / cap) * 100), mean = rets.reduce((s, x) => s + x, 0) / n;
+    const sd = Math.sqrt(rets.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1));
+    if (sd > 0) sharpe = mean / sd;
+  }
+  const equity = [cap]; let peak = cap, maxDDPct = 0;
+  list.forEach(d => {
+    const eq = equity[equity.length - 1] + d.profitVal; equity.push(eq);
+    if (eq > peak) peak = eq;
+    const dd = peak > 0 ? ((peak - eq) / peak) * 100 : 0;
+    if (dd > maxDDPct) maxDDPct = dd;
+  });
+  const current = equity[equity.length - 1];
+  return { n, winRate: n ? (wins.length / n) * 100 : 0, profitFactor: grossLoss > 0 ? grossProfit / grossLoss : (grossProfit > 0 ? Infinity : 0), totalPL: list.reduce((s, d) => s + d.profitVal, 0), sharpe, equity, maxDDPct, currentDDPct: peak > 0 ? Math.max(0, ((peak - current) / peak) * 100) : 0 };
+}
+
+function renderJournal() {
+  renderAI();
+  const m = computeJournalMetrics();
+  const cells = [
+    { l: 'Сделок', v: m.n, c: '' },
+    { l: 'Итог P&L', v: `${m.totalPL >= 0 ? '+' : ''}${fmtRub(m.totalPL)}`, c: m.totalPL >= 0 ? 'pos' : 'neg' },
+    { l: 'Win Rate', v: `${fmtNum(m.winRate, 1)}%`, c: m.winRate >= 50 ? 'pos' : m.winRate >= 40 ? 'warn' : 'neg' },
+    { l: 'Profit Factor', v: m.profitFactor === Infinity ? '∞' : fmtNum(m.profitFactor, 2), c: m.profitFactor >= 1.5 ? 'pos' : m.profitFactor >= 1 ? 'warn' : 'neg' },
+    { l: 'Sharpe', v: m.sharpe === null ? '—' : fmtNum(m.sharpe, 2), c: m.sharpe === null ? '' : m.sharpe >= 1 ? 'pos' : 'warn' },
+    { l: 'Max DD', v: `${fmtNum(m.maxDDPct, 1)}%`, c: m.maxDDPct <= 10 ? 'pos' : m.maxDDPct <= 25 ? 'warn' : 'neg' }
+  ];
+  $('j-metrics').innerHTML = cells.map(c => `<div class="j-box"><div class="lbl">${c.l}</div><div class="val ${c.c}">${c.v}</div></div>`).join('');
+  $('j-notes').innerHTML = m.sharpe !== null ? (m.sharpe >= 1 ? '<div class="ok-box">✅ Sharpe ≥ 1: доходность окупает колебания депозита.</div>' : '<div class="warn-box">⚠️ Sharpe &lt; 1: высокая волатильность результата.</div>') : '';
+
+  const cv = $('equity-chart');
+  if (cv) {
+    const css = getComputedStyle(document.body), cLine = (css.getPropertyValue('--v1') || '#3b82f6').trim(), cText = (css.getPropertyValue('--mut') || '#94a3b8').trim();
+    const ctx = cv.getContext('2d'), w = cv.width, h = cv.height, pad = 36;
+    ctx.clearRect(0, 0, w, h);
+    if (m.equity.length < 2) {
+      ctx.fillStyle = cText; ctx.font = '14px sans-serif'; ctx.fillText('Добавьте минимум 2 сделки для графика', pad, h / 2);
+    } else {
+      const mn = Math.min(...m.equity), mx = Math.max(...m.equity), rng = (mx - mn) || 1;
+      const X = i => pad + (i / (m.equity.length - 1)) * (w - pad * 2), Y = v => h - pad - ((v - mn) / rng) * (h - pad * 2);
+      ctx.strokeStyle = cText + '40'; ctx.fillStyle = cText; ctx.font = '11px sans-serif';
+      for (let k = 0; k <= 3; k++) { const val = mn + (rng * k) / 3, y = Y(val); ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w - pad, y); ctx.stroke(); ctx.fillText(Math.round(val).toLocaleString('ru-RU'), 2, y + 4); }
+      ctx.strokeStyle = cLine; ctx.lineWidth = 3; ctx.beginPath();
+      m.equity.forEach((v, i) => i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))); ctx.stroke();
+    }
+  }
+  $('dd-fill').style.width = Math.min(100, m.currentDDPct * 4) + '%';
+  $('dd-label').innerHTML = `Просадка от пика: <b>${fmtNum(m.currentDDPct, 1)}%</b> (макс.: ${fmtNum(m.maxDDPct, 1)}%)`;
+
+  const byCat = {};
+  (state.deals || []).forEach(d => { const c = d.cat || 'system'; byCat[c] = byCat[c] || { n: 0, wins: 0, pl: 0 }; byCat[c].n++; if (d.profitVal > 0) byCat[c].wins++; byCat[c].pl += d.profitVal; });
+  const catRows = Object.entries(byCat).map(([c, s]) => `<tr><td><span class="cat-pill ${CAT_CLS[c] || 'cat-system'}">${CAT_NAMES[c] || c}</span></td><td>${s.n}</td><td class="${s.wins / s.n >= 0.5 ? 'pos' : 'neg'}">${Math.round((s.wins / s.n) * 100)}%</td><td class="${s.pl >= 0 ? 'pos' : 'neg'}">${s.pl >= 0 ? '+' : ''}${fmtRub(s.pl)}</td></tr>`).join('');
+  $('j-categories').innerHTML = catRows ? `<table><tr><th>Причина</th><th>Сделок</th><th>Win Rate</th><th>P&L</th></tr>${catRows}</table>` : '<div style="color:var(--mut);font-size:12px;">Нет данных.</div>';
+
+  const overRisk = (state.deals || []).filter(d => d.capRiskPct !== null && d.capRiskPct > 2), noStop = (state.deals || []).filter(d => d.capRiskPct === null);
+  let rHtml = overRisk.length ? `<div class="warn-box">⚠️ Превышен лимит риска 2% на депозит в ${overRisk.length} сделках.</div>` : '<div class="ok-box">✅ Лимит риска 1–2% соблюдён во всех сделках со стопом.</div>';
+  if (noStop.length) rHtml += `<div class="warn-box">⚠️ В ${noStop.length} сделках не задан стоп-лосс.</div>`;
+  $('j-risk').innerHTML = rHtml;
+
+  const tbl = $('deals-table');
+  tbl.innerHTML = !state.deals.length ? '<tr><td style="color:var(--mut);">Пока нет закрытых сделок.</td></tr>' :
+    '<tr><th>Дата</th><th>Тикер</th><th>Объём</th><th>Вход/Выход</th><th>P&L</th><th>R / Риск</th><th>Причина</th><th></th></tr>' +
+    state.deals.map((d, i) => `<tr class="${d.capRiskPct > 2 ? 'risk-violation' : ''}"><td>${escHtml(d.date.slice(5))}</td><td><b>${escHtml(d.ticker)}</b></td><td>${fmtNum(d.sizePct, 1)}%</td><td>${fmtNum(d.entry)} ➔ ${fmtNum(d.exit)}</td><td class="${d.profitVal >= 0 ? 'pos' : 'neg'}"><b>${d.profitVal >= 0 ? '+' : ''}${fmtRub(d.profitVal)}</b> (${d.profitPct >= 0 ? '+' : ''}${fmtNum(d.profitPct, 1)}%)</td><td>${d.rMult !== null && d.rMult !== undefined ? `${d.rMult >= 0 ? '+' : ''}${d.rMult}R (${d.capRiskPct}%)` : '—'}</td><td><span class="cat-pill ${CAT_CLS[d.cat] || 'cat-system'}">${CAT_NAMES[d.cat] || d.cat}</span></td><td><button type="button" class="btn-del" style="padding:3px 7px;min-height:28px;" onclick="delDeal(${i})">✕</button></td></tr>`).join('');
+}
+
+const behaviorDeals = () => (state.deals || []).filter(d => d.cat !== 'plan');
+
+function analyzeBehavior() {
+  const out = { weekday: {}, streak: null, revenge: null, expectancy: null, avgR: null, topLossCat: null, curLossStreak: 0 };
+  const deals = behaviorDeals();
+  if (deals.length < 3) return out;
+  const winsA = deals.filter(d => d.profitPct > 0), lossesA = deals.filter(d => d.profitPct <= 0), wr = winsA.length / deals.length;
+  const meanWin = winsA.length ? winsA.reduce((a, d) => a + d.profitPct, 0) / winsA.length : 0;
+  const meanLoss = lossesA.length ? Math.abs(lossesA.reduce((a, d) => a + d.profitPct, 0) / lossesA.length) : 0;
+  out.expectancy = { pct: +(wr * meanWin - (1 - wr) * meanLoss).toFixed(2), wr: Math.round(wr * 100), meanWin: +meanWin.toFixed(2), meanLoss: +meanLoss.toFixed(2) };
+  const rDeals = deals.filter(d => d.rMult !== null && d.rMult !== undefined);
+  if (rDeals.length) out.avgR = +(rDeals.reduce((a, d) => a + d.rMult, 0) / rDeals.length).toFixed(2);
+  const WD = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+  deals.forEach(d => { const day = WD[new Date(d.date).getDay()]; out.weekday[day] = out.weekday[day] || { n: 0, wins: 0, pl: 0 }; out.weekday[day].n++; if (d.profitVal > 0) out.weekday[day].wins++; out.weekday[day].pl += d.profitVal; });
+  let winsRow = 0, sizesAfter = [], sizesNormal = [], afterWin = 0, afterN = 0;
+  deals.forEach(d => { if (winsRow >= 3) { sizesAfter.push(d.sizePct); afterN++; if (d.profitVal > 0) afterWin++; } else sizesNormal.push(d.sizePct); winsRow = d.profitVal > 0 ? winsRow + 1 : 0; });
+  if (sizesAfter.length >= 2 && sizesNormal.length) out.streak = { avgA: +(sizesAfter.reduce((a, x) => a + x, 0) / sizesAfter.length).toFixed(1), avgN: +(sizesNormal.reduce((a, x) => a + x, 0) / sizesNormal.length).toFixed(1), winRate: afterN ? Math.round(afterWin / afterN * 100) : 0 };
+  let revN = 0, revBigger = 0;
+  for (let i = 0; i < deals.length - 1; i++) if (deals[i].profitVal <= 0 && deals[i + 1].date === deals[i].date) { revN++; if (deals[i + 1].sizePct > deals[i].sizePct) revBigger++; }
+  out.revenge = { cases: revN, bigger: revBigger };
+  const byCat = {}; deals.forEach(d => { const c = d.cat || 'system'; byCat[c] = byCat[c] || { n: 0, pl: 0 }; byCat[c].n++; byCat[c].pl += d.profitVal; });
+  const worst = Object.entries(byCat).filter(([, s]) => s.pl < 0).sort((a, b) => a[1].pl - b[1].pl)[0];
+  if (worst) out.topLossCat = { cat: worst[0], pl: worst[1].pl, n: worst[1].n };
+  for (let i = deals.length - 1; i >= 0; i--) { if (deals[i].profitVal <= 0) out.curLossStreak++; else break; }
+  return out;
+}
+
+function renderAI() {
+  const box = $('j-ai'), A = analyzeBehavior(), deals = behaviorDeals();
+  if (!box) return;
+  if (deals.length < 3) { box.innerHTML = '<div style="color:var(--mut);font-size:12px;">Добавьте минимум 3 сделки — панель начнёт искать закономерности.</div>'; return; }
+  let html = '';
+  if (A.expectancy) html += A.expectancy.pct > 0 ? `<div class="ok-box">✅ Ожидание сделки: <b>+${fmtNum(A.expectancy.pct)}%</b> (WR ${A.expectancy.wr}%).</div>` : `<div class="warn-box">⚠️ Ожидание сделки: <b>${fmtNum(A.expectancy.pct)}%</b>. Режьте убытки раньше.</div>`;
+  if (A.avgR !== null) html += A.avgR >= 1.5 ? `<div class="ok-box">✅ Средний R = <b>${fmtNum(A.avgR)}</b>.</div>` : `<div class="warn-box">⚠️ Средний R = <b>${fmtNum(A.avgR)}</b> (цель ≥ 1,5).</div>`;
+  if (A.streak && A.streak.avgA > A.streak.avgN * 1.3) html += `<div class="warn-box">⚠️ «На кураже»: после 3+ побед объём <b>${A.streak.avgA}%</b> против <b>${A.streak.avgN}%</b>.</div>`;
+  if (A.revenge && A.revenge.cases > 0 && A.revenge.bigger >= Math.max(1, Math.round(A.revenge.cases * 0.5))) html += `<div class="warn-box">⚠️ «Месть рынку»: в ${A.revenge.bigger} из ${A.revenge.cases} случаев после убытка в тот же день вход крупнее.</div>`;
+  if (A.topLossCat) html += `<div class="warn-box">🧠 Самая убыточная причина — <b>«${CAT_NAMES[A.topLossCat.cat] || A.topLossCat.cat}»</b> (${fmtRub(A.topLossCat.pl)}).</div>`;
+  if (A.curLossStreak >= 3) html += `<div class="warn-box">🔴 Сейчас ${A.curLossStreak} убытков подряд — сократите объём вдвое.</div>`;
+  box.innerHTML = html || '<div class="ok-box">✅ Нарушений дисциплины не выявлено.</div>';
+}
+async function fetchMoexHistory(ticker, days = 220) {
+  const from = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+  try {
+    const res = await fetch(`https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities/${encodeURIComponent(ticker)}/candles.json?interval=24&from=${from}&iss.meta=off`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    const ci = (data.candles?.columns || []).indexOf('close');
+    return (data.candles?.data || []).map(r => r[ci]).filter(v => v > 0);
+  } catch (e) { return []; }
+}
+
+const sma = (arr, n) => (!arr || arr.length < n) ? null : arr.slice(-n).reduce((a, x) => a + x, 0) / n;
+
+// Классический сглаженный RSI Уайлдера
+function rsi(arr, n = 14) {
+  if (!arr || arr.length < n + 1) return null;
+  let gain = 0, loss = 0;
+  for (let i = 1; i <= n; i++) {
+    const d = arr[i] - arr[i - 1];
+    if (d > 0) gain += d; else loss -= d;
+  }
+  let avgG = gain / n, avgL = loss / n;
+  for (let i = n + 1; i < arr.length; i++) {
+    const d = arr[i] - arr[i - 1];
+    avgG = (avgG * (n - 1) + (d > 0 ? d : 0)) / n;
+    avgL = (avgL * (n - 1) + (d < 0 ? -d : 0)) / n;
+  }
+  return avgL === 0 ? 100 : 100 - 100 / (1 + avgG / avgL);
+}
+
+function backtestRule(closes, signalFn, horizon = 20) {
+  let hits = 0, wins = 0, sum = 0;
+  for (let i = 30; i < closes.length - horizon; i++) {
+    if (signalFn(closes.slice(0, i + 1))) {
+      hits++;
+      const ret = (closes[i + horizon] - closes[i]) / closes[i] * 100;
+      sum += ret;
+      if (ret > 0) wins++;
+    }
+  }
+  return hits >= 5 ? { hits, winRate: Math.round(wins / hits * 100), avgRet: +(sum / hits).toFixed(2) } : null;
+}
+
+async function runSignalEngine() {
+  const box = $('signals-list');
+  if (!box) return;
+  if (!state.portfolio.length) { box.innerHTML = 'Портфель пуст — добавьте бумаги.'; return; }
+  box.innerHTML = '⏳ Параллельно загружаю историю MOEX и считаю SMA/RSI Уайлдера...';
+
+  const out = await Promise.all(state.portfolio.map(async a => {
+    if (a.type !== 'stock') return { ...a, note: 'Только для акций (доска TQBR)' };
+    const closes = await fetchMoexHistory(a.ticker, 220);
+    if (closes.length < 60) return { ...a, note: 'Мало истории котировок (< 60 дней)' };
+
+    const price = closes[closes.length - 1];
+    const s20 = sma(closes, 20), s50 = sma(closes, 50), r14 = rsi(closes, 14);
+    const hi20 = Math.max(...closes.slice(-20)), lo20 = Math.min(...closes.slice(-20));
+    const upTrend = s20 !== null && s50 !== null && price > s20 && s20 > s50;
+    const downTrend = s20 !== null && s50 !== null && price < s20 && s20 < s50;
+    const sig = [], entry = { price: null, sl: null, tp: null, logic: '' };
+
+    if (upTrend && price < s20 * 1.02 && r14 !== null && r14 < 45) {
+      entry.price = +s20.toFixed(2); entry.sl = +(lo20 * 0.98).toFixed(2); entry.tp = +(entry.price + (entry.price - entry.sl) * 2).toFixed(2);
+      entry.logic = 'Откат к SMA20 в восходящем тренде'; sig.push('buy');
+    } else if (upTrend && price >= hi20 * 0.995) {
+      entry.price = +(hi20 * 1.005).toFixed(2); entry.sl = +(s20 * 0.97).toFixed(2); entry.tp = +(entry.price + (entry.price - entry.sl) * 2).toFixed(2);
+      entry.logic = 'Пробой 20-дневного максимума'; sig.push('buy');
+    } else if (r14 !== null && r14 < 30 && !downTrend) {
+      entry.price = +price.toFixed(2); entry.sl = +(lo20 * 0.97).toFixed(2); entry.tp = +(entry.price + (entry.price - entry.sl) * 2).toFixed(2);
+      entry.logic = 'RSI < 30 — перепроданность'; sig.push('buy');
+    }
+
+    if (downTrend) sig.push('avoid');
+    if (r14 !== null && r14 > 70) sig.push('overbought');
+    const prev20 = sma(closes.slice(0, -5), 20), prev50 = sma(closes.slice(0, -5), 50);
+    if (prev20 !== null && prev50 !== null && s20 !== null && s50 !== null) {
+      if (prev20 <= prev50 && s20 > s50) sig.push('golden');
+      if (prev20 >= prev50 && s20 < s50) sig.push('death');
+    }
+
+    const bt = backtestRule(closes, sl => {
+      const p = sl[sl.length - 1], m20 = sma(sl, 20), m50 = sma(sl, 50), rv = rsi(sl, 14);
+      return m20 !== null && m50 !== null && rv !== null && p > m20 && m20 > m50 && p < m20 * 1.02 && rv < 45;
+    }, 20);
+
+    const divEv = state.calendar.find(c => c.ticker === a.ticker && c.auto);
+    let divHint = '', divGapSoon = false;
+    if (divEv) {
+      const daysToDiv = Math.round((new Date(divEv.date + 'T00:00:00') - new Date(todayISO() + 'T00:00:00')) / 86400000);
+      divGapSoon = divEv.confirmed && daysToDiv >= 0 && daysToDiv <= 5;
+      divHint = ` • 💰 див. ${fmtNum(divEv.amount || 0)} ₽ (${divEv.confirmed ? 'утв.' : 'предп.'} ${divEv.date})`;
+    }
+
+    return {
+      ...a, price,
+      s20: s20 === null ? null : +s20.toFixed(2),
+      s50: s50 === null ? null : +s50.toFixed(2),
+      r14: r14 === null ? null : +r14.toFixed(0),
+      sig, entry, bt, divHint, divGapSoon
+    };
+  }));
+
+  window._lastSignals = out;
+  box.innerHTML = out.map(x => {
+    if (x.note) return `<div class="news-item"><b>${escHtml(x.ticker)}</b> — ${escHtml(x.note)}</div>`;
+    const badges = [];
+    if (x.sig.includes('buy')) badges.push('<span class="cat-pill cat-system">ВХОД: ДА</span>');
+    if (x.divGapSoon) badges.push('<span class="cat-pill cat-tip">⚠️ СКОРО ДИВ. ГЭП</span>');
+    if (x.sig.includes('avoid')) badges.push('<span class="cat-pill cat-impulse">НИСХОДЯЩИЙ ТРЕНД</span>');
+    if (x.sig.includes('overbought')) badges.push(`<span class="cat-pill cat-tip">ПЕРЕКУПЛЕН (RSI ${x.r14})</span>`);
+    if (x.sig.includes('golden')) badges.push('<span class="cat-pill cat-news">ЗОЛОТОЙ КРЕСТ</span>');
+    if (x.sig.includes('death')) badges.push('<span class="cat-pill cat-impulse">СМЕРТНЫЙ КРЕСТ</span>');
+    if (!badges.length) badges.push('<span class="cat-pill" style="background:var(--mut);">СИГНАЛОВ НЕТ</span>');
+    return `<div class="news-item">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;"><b>${escHtml(x.ticker)}</b><span>${fmtNum(x.price)} ₽ • RSI ${x.r14 ?? '—'} • SMA20 ${x.s20 ?? '—'} • SMA50 ${x.s50 ?? '—'}${x.divHint ? escHtml(x.divHint) : ''}</span></div>
+      <div style="margin-top:4px;">${badges.join(' ')}${x.entry?.price ? ' <span style="font-size:11px;color:var(--mut);">R:R = 1:2</span>' : ''}</div>
+      ${x.entry?.price ? `<div style="margin-top:4px;font-size:12px;">Вход: <b>${fmtNum(x.entry.price)} ₽</b> • SL: ${fmtNum(x.entry.sl)} ₽ • TP: ${fmtNum(x.entry.tp)} ₽<br><span style="color:var(--mut);">Логика: ${escHtml(x.entry.logic)}</span></div>` : ''}
+      ${x.bt ? `<div style="margin-top:3px;font-size:11px;color:var(--mut);">🧪 Бэктест на бумаге: ${x.bt.hits} сигналов, WinRate ${x.bt.winRate}%, ср. итог 20 дн. ${x.bt.avgRet >= 0 ? '+' : ''}${x.bt.avgRet}%</div>` : ''}
+    </div>`;
+  }).join('');
+
+  const bts = out.filter(x => x.bt);
+  if (bts.length) {
+    const hits = bts.reduce((s, x) => s + x.bt.hits, 0);
+    const wins = bts.reduce((s, x) => s + x.bt.hits * x.bt.winRate / 100, 0);
+    const avg = (bts.reduce((s, x) => s + x.bt.avgRet * x.bt.hits, 0) / hits).toFixed(2);
+    $('backtest-box').innerHTML = `<div class="${wins / hits >= 0.5 ? 'ok-box' : 'warn-box'}">🧪 Сводный бэктест правила «откат к SMA20»: <b>${hits}</b> сигналов, WinRate <b>${Math.round(wins / hits)}%</b>, ср. результат через 20 дней: <b>${avg >= 0 ? '+' : ''}${avg}%</b>.</div>`;
+  } else {
+    $('backtest-box').innerHTML = '<div class="warn-box">Бэктест: по текущим акциям было меньше 5 сигналов за 220 дней.</div>';
+  }
+}
+
+let pendingPhotoDataUrl = '', importedAssetsCache = [], isAISending = false, voiceRec = null;
+
+function toggleStratDrawer() {
+  const d = $('strat-drawer'), open = d.style.display === 'none';
+  d.style.display = open ? 'block' : 'none';
+  $('strat-arrow').textContent = open ? '▴' : '▾';
+}
+function toggleAspect(el) { el.classList.toggle('active'); updateStrategyFromUI(); }
+function updateStrategyFromUI() {
+  const targetPct = parseNum($('st-target').value) || 25, months = parseInt($('st-months').value, 10) || 6;
+  const aspects = Array.from(document.querySelectorAll('#aspect-chips .chip.active')).map(c => c.textContent.trim());
+  state.strategy = { targetPct, months, aspects };
+  $('strat-summary').textContent = `Рост +${targetPct}% / ${months} мес.`;
+  saveLocal(); recalcAll();
+}
+
+function buildPortfolioContext() {
+  let totalCur = 0, totalNetDiv = 0;
+  const lines = state.portfolio.map(a => {
+    const qty = Number(a.qty) || 0, buy = Number(a.buyPrice) || 0, cur = Number(a.curPrice) || buy, val = qty * cur;
+    totalCur += val;
+    const netDiv = qty * (Number(a.div6m) || 0) * (a.type === 'fund' ? 1 : 0.87);
+    totalNetDiv += netDiv;
+    const pnlPct = buy > 0 ? (((cur - buy) / buy) * 100).toFixed(1) : '0';
+    const divStat = a.div6m > 0 && a.divDate ? `див. ${fmtNum(a.div6m)} ₽ (${a.divConfirmed ? 'УТВЕРЖДЁН' : 'ПРЕДП.'} ${a.divDate})` : 'див. н/д';
+    return `- ${a.ticker} (${a.name}, ${a.type}): ${qty} шт., ср. ${buy}₽, тек. ${cur}₽ (${pnlPct}%), сумма ${Math.round(val)}₽, ${divStat}, SL=${a.slPrice || 'нет'}, TP=${a.tpPrice || 'нет'}`;
+  });
+
+  const m = computeJournalMetrics(), A = analyzeBehavior(), beh = [];
+  if (A.expectancy) beh.push(`ожидание ${A.expectancy.pct >= 0 ? '+' : ''}${A.expectancy.pct}% (WR ${A.expectancy.wr}%)`);
+  if (A.avgR !== null) beh.push(`ср. R ${A.avgR}`);
+  if (A.streak) beh.push(`после серий побед объём ${A.streak.avgA}% против ${A.streak.avgN}%`);
+  if (A.revenge?.cases) beh.push(`«месть рынку»: ${A.revenge.bigger}/${A.revenge.cases}`);
+
+  const sigSummary = (window._lastSignals || []).filter(x => x.entry?.price).map(x => `${x.ticker}: вход ${x.entry.price}, SL ${x.entry.sl}, TP ${x.entry.tp} (${x.entry.logic})${x.bt ? `, бэктест WR ${x.bt.winRate}%` : ''}`).join('; ');
+  const calSummary = (state.calendar || []).slice(0, 8).map(c => `${c.date}: ${c.text}${c.auto ? (c.confirmed ? ' [утв.]' : ' [предп.]') : ''}`).join('; ');
+
+  return [
+    `ПОРТФЕЛЬ (итого ${Math.round(totalCur)} ₽, чист. див. 6м: ${Math.round(totalNetDiv)} ₽):\n${lines.join('\n') || 'Пусто'}`,
+    `ЦЕЛЬ: +${state.strategy?.targetPct || 25}% за ${state.strategy?.months || 6} мес. Фокус: ${(state.strategy?.aspects || []).join(', ')}.`,
+    `ЖУРНАЛ СДЕЛОК: ${m.n} сд., P&L ${Math.round(m.totalPL)} ₽, WinRate ${m.winRate.toFixed(1)}%, PF ${m.profitFactor === Infinity ? '∞' : m.profitFactor.toFixed(2)}, MaxDD ${m.maxDDPct.toFixed(1)}%.`,
+    beh.length ? `ПОВЕДЕНИЕ ТРЕЙДЕРА: ${beh.join('; ')}.` : '',
+    sigSummary ? `СИГНАЛЫ АЛГОРИТМА: ${sigSummary}.` : '',
+    calSummary ? `КАЛЕНДАРЬ: ${calSummary}.` : ''
+  ].filter(Boolean).join('\n');
+}
+
+function compressImageFile(file, maxW = 1280, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Ошибка чтения файла'));
+    reader.onload = ev => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Используйте PNG/JPG/WebP'));
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(cv.toDataURL('image/jpeg', quality));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function callOpenAIStyle(url, key, model, sys, content, temp = 0.4, extraHeaders = {}) {
+  const headers = { 'Content-Type': 'application/json', ...extraHeaders };
+  if (key) headers['Authorization'] = `Bearer ${key}`;
+  const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content }], temperature: temp }) });
+  if (res.status === 401) throw new Error('Ошибка авторизации (401): проверьте API-ключ или токен шлюза.');
+  const data = await res.json();
+  if (!res.ok || !data.choices?.[0]?.message?.content) throw new Error(data.error?.message || `HTTP ${res.status}`);
+  return data.choices[0].message.content;
+}
+
+async function callBot1(userPrompt, imageUrl = '', forceJson = false) {
+  if (!cfg.ai1Key) throw new Error('Укажите API-ключ Бота №1 в настройках «🤖 ИИ»');
+  const sys = forceJson ? 'Верни только чистый JSON-массив без пояснений и markdown.' : 'Ты российский портфельный управляющий (MOEX). Строй рекомендации по модели Ядро+Спутник, учитывай чистые дивиденды (после 13% НДФЛ) и статусы утверждения, риск 1-2% на сделку и поведенческий профиль из журнала.';
+  if (cfg.ai1Provider === 'gigachat') {
+    if (imageUrl) throw new Error('GigaChat в режиме шлюза не принимает фото напрямую. Переключите Бота №1 на OpenRouter.');
+    return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', cfg.ai1Key, 'GigaChat-2', sys, userPrompt, forceJson ? 0.1 : 0.4);
+  }
+  const content = imageUrl ? [{ type: 'text', text: userPrompt }, { type: 'image_url', image_url: { url: imageUrl } }] : userPrompt;
+  return await callOpenAIStyle('https://openrouter.ai/api/v1/chat/completions', cfg.ai1Key, (cfg.ai1Model || '').trim() || 'google/gemma-3-27b-it:free', sys, content, forceJson ? 0.1 : 0.4, { 'HTTP-Referer': location.href || 'https://invest.local', 'X-Title': 'Invest v3.4' });
+}
+
+async function callBot2Critic(userPrompt, imageUrl = '') {
+  const sys = 'Ты жёсткий независимый риск-менеджер. Ищи перекосы, ловушки дивидендных гэпов (особенно у бумаг со статусом «ПРЕДП.»), нарушение лимита риска 1-2% и опасные паттерны (кураж, месть рынку). Проверяй сигналы алгоритма по статистике бэктеста.';
+  if (cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat' && !cfg.ai2Key) {
+    return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', cfg.ai1Key, 'GigaChat-3-Ultra', sys, userPrompt, 0.4);
+  }
+  if (!imageUrl && cfg.ai2Provider === 'groq' && /^gsk_/.test(cfg.ai2Key || '')) {
+    return await callOpenAIStyle('https://api.groq.com/openai/v1/chat/completions', cfg.ai2Key, 'openai/gpt-oss-120b', sys, userPrompt, 0.4);
+  }
+  const orKey = /^sk-or-/.test(cfg.ai2Key || '') ? cfg.ai2Key : (/^sk-or-/.test(cfg.ai1Key || '') ? cfg.ai1Key : '');
+  if (!orKey) throw new Error('Для Критика нужен ключ OpenRouter (sk-or-v1-...) в настройках «🤖 ИИ».');
+  const content = imageUrl ? [{ type: 'text', text: userPrompt }, { type: 'image_url', image_url: { url: imageUrl } }] : userPrompt;
+  const model = imageUrl ? ((cfg.ai1Model || '').trim() || 'google/gemma-3-27b-it:free') : ((cfg.ai2Model || '').trim() || 'meta-llama/llama-3.3-70b-instruct:free');
+  return await callOpenAIStyle('https://openrouter.ai/api/v1/chat/completions', orKey, model, sys, content, 0.4, { 'HTTP-Referer': location.href || 'https://invest.local', 'X-Title': 'Invest v3.4' });
+}
+
+function appendChatMsg(role, htmlText, imgUrl = '', persist = false) {
+  const chat = $('ai-chat'), div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = htmlText + (imgUrl ? `<img class="preview-thumb" src="${imgUrl}">` : '');
+  chat.appendChild(div); chat.scrollTop = chat.scrollHeight;
+  if (persist) {
+    if (!Array.isArray(state.chatHistory)) state.chatHistory = [];
+    state.chatHistory.push({ role, htmlText, imgUrl: (imgUrl && imgUrl.length < 400000) ? imgUrl : '' });
+    if (state.chatHistory.length > 12) state.chatHistory = state.chatHistory.slice(-12);
+    saveLocal(false);
+  }
+  return div;
+}
+
+function renderSavedChat() {
+  const chat = $('ai-chat');
+  if (!Array.isArray(state.chatHistory) || !state.chatHistory.length) {
+    chat.innerHTML = '<div class="msg strategist">👋 Готов к работе! Вижу ваш портфель MOEX, дивиденды со статусами, журнал сделок и сигналы алгоритма. Нажмите <b>«⚔️ Разбор 2 ИИ»</b>.</div>';
+    return;
+  }
+  chat.innerHTML = '';
+  state.chatHistory.forEach(m => {
+    const div = document.createElement('div'); div.className = `msg ${m.role}`;
+    div.innerHTML = m.htmlText + (m.imgUrl ? `<img class="preview-thumb" src="${m.imgUrl}">` : '');
+    chat.appendChild(div);
+  });
+  chat.scrollTop = chat.scrollHeight;
+}
+
+const errWithRetry = (title, msg) => `❌ <b>${title}:</b> ${escHtml(msg)}<br><button type="button" class="btn-pri" style="margin-top:6px;min-height:34px;padding:5px 10px;" onclick="retryLastAI()">↻ Повторить</button>`;
+function retryLastAI() { const r = state.lastAIRequest; if (r && (r.text || r.img)) sendAIMessage(r.mode, { ...r }); }
+function quickPrompt(text, mode = 'dual') { $('ai-prompt').value = text; sendAIMessage(mode); }
+
+async function sendAIMessage(mode = 'dual', retryData = null) {
+  if (isAISending) return toast('ИИ уже отвечает...');
+  const input = $('ai-prompt'), userText = retryData ? retryData.text : input.value.trim(), img = retryData ? retryData.img : pendingPhotoDataUrl;
+  if (!userText && !img) return;
+  if (!retryData) { input.value = ''; clearPhoto(); appendChatMsg('user', escHtml(userText || 'Анализ скриншота'), img, true); }
+  state.lastAIRequest = { mode, text: userText, img: (img && img.length < 400000) ? img : '' };
+  saveLocal(false); isAISending = true;
+  const sendBtn = document.querySelector('.chat-input-row .btn-ai');
+  if (sendBtn) { sendBtn.disabled = true; sendBtn.style.opacity = '0.5'; }
+
+  try {
+    const fullPrompt = `${buildPortfolioContext()}\n\nЗАПРОС:\n${userText || 'Проанализируй прикреплённое изображение.'}`;
+    if (mode === 'critic') {
+      const l2 = appendChatMsg('critic', '🔴 <b>Критик:</b> проверяю риски...');
+      try { const a2 = await callBot2Critic(fullPrompt, img); const h2 = `🔴 <b>Риск-менеджер:</b>\n${escHtml(a2)}`; l2.innerHTML = h2; appendChatMsg('critic', h2, '', true); l2.remove(); }
+      catch (e) { l2.innerHTML = errWithRetry('Ошибка Критика', e.message); }
+      return;
+    }
+    let plan1 = '';
+    const l1 = appendChatMsg('strategist', '🟢 <b>Стратег:</b> анализирую портфель, журнал и сигналы...');
+    try { plan1 = await callBot1(fullPrompt, img, false); const h1 = `🟢 <b>Стратег:</b>\n${escHtml(plan1)}`; l1.innerHTML = h1; appendChatMsg('strategist', h1, '', true); l1.remove(); }
+    catch (e) { l1.innerHTML = errWithRetry('Ошибка Бота №1', e.message); return; }
+
+    const l2 = appendChatMsg('critic', '🔴 <b>Критик:</b> ищу слабые места...');
+    try { const a2 = await callBot2Critic(`${fullPrompt}\n\nПЛАН СТРАТЕГА:\n${plan1}`, img); const h2 = `🔴 <b>Риск-менеджер:</b>\n${escHtml(a2)}`; l2.innerHTML = h2; appendChatMsg('critic', h2, '', true); l2.remove(); }
+    catch (e) { l2.innerHTML = errWithRetry('Ошибка Критика', e.message); }
+  } finally {
+    isAISending = false;
+    if (sendBtn) { sendBtn.disabled = false; sendBtn.style.opacity = ''; }
+  }
+}
+
+async function handleChatPhoto(inp) {
+  const file = inp.files?.[0]; inp.value = ''; if (!file) return;
+  try { pendingPhotoDataUrl = await compressImageFile(file, 1280, 0.8); $('photo-thumb').src = pendingPhotoDataUrl; $('photo-preview-bar').style.display = 'flex'; }
+  catch (e) { toast(e.message); }
+}
+function clearPhoto() { pendingPhotoDataUrl = ''; $('photo-preview-bar').style.display = 'none'; $('photo-thumb').src = ''; }
+
+function toggleVoiceInput() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return toast('Голосовой ввод не поддерживается');
+  if (voiceRec) { try { voiceRec.stop(); } catch (e) {} voiceRec = null; return; }
+  const btn = $('voice-btn'), rec = new SR(); rec.lang = 'ru-RU'; rec.interimResults = false;
+  btn.style.background = 'var(--err)'; btn.style.color = '#fff';
+  rec.onresult = e => { const txt = e.results[0][0].transcript.trim(); $('ai-prompt').value = $('ai-prompt').value ? `${$('ai-prompt').value} ${txt}` : txt; toast('🎤 Распознано'); };
+  rec.onerror = () => toast('Ошибка микрофона');
+  rec.onend = () => { btn.style.background = ''; btn.style.color = ''; voiceRec = null; };
+  rec.start(); voiceRec = rec;
+}
+
+function openPhotoImport() {
+  $('import-photo-inp').value = ''; $('import-status').textContent = ''; $('import-preview-list').innerHTML = '';
+  $('import-actions').style.display = 'none'; $('btn-apply-import').style.display = 'none'; importedAssetsCache = [];
+  openModal('photo-modal');
+}
+
+async function processPortfolioPhoto(inp) {
+  const file = inp.files?.[0]; if (!file) return;
+  const st = $('import-status'), prev = $('import-preview-list');
+  st.textContent = '⏳ Распознаю скриншот...'; prev.innerHTML = ''; $('import-actions').style.display = 'flex'; $('btn-apply-import').style.display = 'none';
+  try {
+    const dataUrl = await compressImageFile(file, 1280, 0.82);
+    const prompt = 'Распознай все ценные бумаги на скриншоте брокерского счёта. Верни СТРОГО JSON-массив: [{"ticker":"SBER","name":"Сбербанк","type":"stock","qty":10,"buyPrice":280.5}]. Правила: ticker — официальный код MOEX латиницей; type — только "stock", "bond" или "fund".';
+    const raw = await callBot1(prompt, dataUrl, true);
+    const jsonMatch = raw.match(/\[[\s\S]*\]/);
+    if (!jsonMatch) throw new Error('ИИ не вернул список бумаг');
+    const parsed = JSON.parse(jsonMatch[0]);
+    if (!Array.isArray(parsed) || !parsed.length) throw new Error('Бумаги не найдены');
+    importedAssetsCache = parsed.map(x => ({
+      ticker: String(x.ticker || '').toUpperCase().trim(), name: String(x.name || x.ticker || '').trim(),
+      type: ['stock', 'bond', 'fund'].includes(x.type) ? x.type : 'stock',
+      qty: Number(x.qty) || 1, buyPrice: Number(x.buyPrice) || 0, curPrice: Number(x.buyPrice) || 0,
+      div6m: 0, divDate: '', divConfirmed: false, targetPct: 15, slPrice: 0, tpPrice: 0
+    })).filter(x => x.ticker);
+    st.textContent = `✅ Распознано позиций: ${importedAssetsCache.length}`;
+    prev.innerHTML = importedAssetsCache.map(a => `<div class="news-item"><b>${escHtml(a.ticker)}</b> (${escHtml(a.name)}) — ${a.qty} шт. по ${a.buyPrice} ₽</div>`).join('');
+    $('btn-apply-import').style.display = 'inline-block';
+  } catch (e) { st.textContent = `❌ ${e.message}`; }
+}
+
+function applyImportedAssets() {
+  if (!importedAssetsCache.length) return;
+  importedAssetsCache.forEach(item => {
+    const idx = state.portfolio.findIndex(x => x.ticker === item.ticker);
+    if (idx >= 0) state.portfolio[idx] = { ...state.portfolio[idx], ...item }; else state.portfolio.push(item);
+  });
+  closeModal('photo-modal'); saveLocal(); recalcAll(); refreshMarketAndNews(true); toast(`Добавлено позиций: ${importedAssetsCache.length}`);
+}
+
+function saveAISettings() {
+  cfg.ai1Provider = $('cfg-ai1-prov').value; cfg.ai1Key = $('cfg-ai1-key').value.trim();
+  cfg.ai1Model = $('cfg-ai1-model').value.trim() || 'google/gemma-3-27b-it:free';
+  cfg.gigaProxy = $('cfg-giga-proxy').value.trim(); cfg.ai2Provider = $('cfg-ai2-prov').value;
+  cfg.ai2Model = $('cfg-ai2-model').value.trim() || 'meta-llama/llama-3.3-70b-instruct:free';
+  cfg.ai2Key = $('cfg-ai2-key').value.trim();
+  saveLocal(false); syncInputsFromState(); closeModal('ai-modal'); toast('Настройки ИИ сохранены');
+}
+
+function saveCloudSettings() {
+  cfg.cloudUrl = $('cfg-cloud-url').value.trim().replace(/\/+$/, ''); cfg.pin = $('cfg-pin').value.trim() || 'default';
+  cfg.tgToken = $('cfg-tg-token').value.trim(); cfg.tgChat = $('cfg-tg-chat').value.trim(); cfg.tgAlert = parseNum($('cfg-tg-alert').value) || 3;
+  saveLocal(false); syncInputsFromState(); closeModal('cloud-modal');
+  if (cfg.cloudUrl) { loadFromFirebase(); toast('Облако Firebase подключено'); } else toast('Локальный режим');
+}
+
+async function syncToFirebase() {
+  if (!cfg.cloudUrl) return;
+  const payload = { ...state }; delete payload.chatHistory; delete payload.lastAIRequest;
+  try { await fetch(`${cfg.cloudUrl}/invest_unified_${encodeURIComponent(cfg.pin || 'default')}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); } catch (e) {}
+}
+
+async function loadFromFirebase() {
+  if (!cfg.cloudUrl) return;
+  try {
+    const res = await fetch(`${cfg.cloudUrl}/invest_unified_${encodeURIComponent(cfg.pin || 'default')}.json`);
+    if (!res.ok) return;
+    const remote = await res.json();
+    if (remote && Array.isArray(remote.portfolio)) {
+      delete remote.chatHistory; delete remote.lastAIRequest;
+      if ((remote.lastUpdateTs || 0) > (state.lastUpdateTs || 0)) {
+        state = { ...state, ...remote, portfolio: remote.portfolio.map(migrateAsset).filter(Boolean) };
+        saveLocal(false); syncInputsFromState(); recalcAll(); renderSavedChat(); toast('☁️ Синхронизировано из облака');
+      } else if ((state.lastUpdateTs || 0) > (remote.lastUpdateTs || 0)) syncToFirebase();
+    }
+  } catch (e) {}
+}
+
+async function sendTelegram(text) {
+  if (!cfg.tgToken || !cfg.tgChat) return;
+  try { await fetch(`https://api.telegram.org/bot${encodeURIComponent(cfg.tgToken)}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: cfg.tgChat, text }) }); } catch (e) {}
+}
+
+function saveOfflineFile() {
+  const withKeys = $('save-with-keys').checked, stripData = $('save-strip-data').checked;
+  const exportCfg = withKeys ? cfg : { ...cfg, ai1Key: '', ai2Key: '', cloudUrl: '', pin: 'default', tgToken: '', tgChat: '' };
+  const exportState = stripData ? { ...state, portfolio: [], calendar: [], deals: [], news: [], chatHistory: [], lastAIRequest: null } : state;
+  const clone = document.documentElement.cloneNode(true);
+  clone.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('show'));
+  clone.querySelectorAll('.suggest').forEach(s => s.classList.remove('show'));
+  clone.querySelector('body').setAttribute('data-from-saved-file', '1');
+  ['portfolio-list', 'deals-table', 'ai-chat', 'calendar-list', 'signals-list', 'backtest-box'].forEach(id => { const el = clone.querySelector('#' + id); if (el) el.innerHTML = ''; });
+  const t = clone.querySelector('#toast'); if (t) t.style.display = 'none';
+  const sc = clone.querySelector('script');
+  sc.textContent = sc.textContent
+    .replace(/\/\*STATE_START\*\/[\s\S]*?\/\*STATE_END\*\//, `/*STATE_START*/${JSON.stringify(exportState)}/*STATE_END*/`)
+    .replace(/\/\*CFG_START\*\/[\s\S]*?\/\*CFG_END\*\//, `/*CFG_START*/${JSON.stringify(exportCfg)}/*CFG_END*/`);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html;charset=utf-8;' }));
+  a.download = stripData ? 'Invest_Unified_Template.html' : 'Invest_Unified_v3_4.html';
+  a.click(); URL.revokeObjectURL(a.href); closeModal('save-modal'); toast('Файл сохранён');
+}
+
+$('btn-ai-hdr').addEventListener('click', () => {
+  $('cfg-ai1-prov').value = cfg.ai1Provider || 'openrouter';
+  $('cfg-ai1-key').value = cfg.ai1Key || '';
+  $('cfg-ai1-model').value = cfg.ai1Model || 'google/gemma-3-27b-it:free';
+  $('cfg-giga-proxy').value = cfg.gigaProxy || 'http://127.0.0.1:8765/chat';
+  $('cfg-ai2-prov').value = cfg.ai2Provider || 'openrouter';
+  $('cfg-ai2-model').value = cfg.ai2Model || 'meta-llama/llama-3.3-70b-instruct:free';
+  $('cfg-ai2-key').value = cfg.ai2Key || '';
+  $('giga-box').style.display = cfg.ai1Provider === 'gigachat' ? 'block' : 'none';
+});
+$('btn-cloud-hdr').addEventListener('click', () => {
+  $('cfg-cloud-url').value = cfg.cloudUrl || ''; $('cfg-pin').value = cfg.pin || 'default';
+  $('cfg-tg-token').value = cfg.tgToken || ''; $('cfg-tg-chat').value = cfg.tgChat || ''; $('cfg-tg-alert').value = cfg.tgAlert || 3;
+});
+
+syncInputsFromState();
+recalcAll();
+renderSavedChat();
+if (cfg.cloudUrl) loadFromFirebase();
+if (state.portfolio.length) refreshMarketAndNews(false);
+</script>
+
+
+
+</body></html>
