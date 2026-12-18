@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Инвест-Терминал v3.4 Unified</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Cpath d='M8 22l5-7 4 4 5-9' stroke='%23fff' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
   :root {
     --bg: #f1f5f9; --card: #ffffff; --inp: #f8fafc; --bdr: #cbd5e1;
@@ -77,6 +77,7 @@
   .msg.strategist { background: var(--card); border: 1px solid var(--ai1); }
   .msg.critic { background: var(--card); border: 1px solid var(--ai2); }
   .msg.arbiter { background: var(--card); border: 1px solid var(--wrn); }
+  .msg-meta { font-size: 10px; color: var(--mut); margin-top: 5px; border-top: 1px dashed var(--bdr); padding-top: 3px; }
   .preview-thumb { max-width: 160px; max-height: 120px; border-radius: 6px; margin-top: 6px; display: block; border: 1px solid var(--bdr); }
   .chat-input-row { display: flex; gap: 6px; align-items: stretch; }
   .chip { padding: 5px 10px; border-radius: 14px; border: 1px solid var(--bdr); background: var(--inp); font-size: 12px; font-weight: 700; cursor: pointer; display: inline-block; margin: 2px; user-select: none; }
@@ -162,8 +163,8 @@
     </div>
 
     <div class="card">
-      <div class="sec-hdr"><span class="sec-title">📰 Топ-3 важных новостей (РБК + MOEX)</span></div>
-      <div id="news-list"><div class="news-item" style="border-left:3px solid var(--wrn);">ℹ️ По тикерам тихо — топ-3 новостей рынка:</div><div class="news-item "><small style="color:var(--mut);">2026-12-14 18:39 • MOEX</small><a href="https://www.moex.com/n107038" target="_blank" rel="noopener">14.12.2026, 18-39 (мск) изменены значения верхней границы ценового коридора и диапазона оценки рыночных рисков ценной бумаги SU26231RMFS9 (ОФЗ 26231).</a></div><div class="news-item "><small style="color:var(--mut);">2026-12-14 18:25 • MOEX</small><a href="https://www.moex.com/n107035" target="_blank" rel="noopener">14.12.2026, 18-25 (мск) изменены значения верхней границы ценового коридора и диапазона оценки рыночных рисков ценной бумаги SU26231RMFS9 (ОФЗ 26231).</a></div></div>
+      <div class="sec-hdr"><span class="sec-title">📰 Топ-3 новостей (сначала весь рынок)</span></div>
+      <div id="news-list"><div class="news-item" style="border-left:3px solid var(--wrn);">📊 Загружаю главное для рынка…</div><div class="news-item "><small style="color:var(--mut);">2026-12-14 18:39 • MOEX</small><a href="https://www.moex.com/n107038" target="_blank" rel="noopener">14.12.2026, 18-39 (мск) изменены значения верхней границы ценового коридора и диапазона оценки рыночных рисков ценной бумаги SU26231RMFS9 (ОФЗ 26231).</a></div><div class="news-item "><small style="color:var(--mut);">2026-12-14 18:25 • MOEX</small><a href="https://www.moex.com/n107035" target="_blank" rel="noopener">14.12.2026, 18-25 (мск) изменены значения верхней границы ценового коридора и диапазона оценки рыночных рисков ценной бумаги SU26231RMFS9 (ОФЗ 26231).</a></div></div>
     </div>
   </div>
 
@@ -984,7 +985,7 @@ async function fetchMoexSitenews() {
   } catch (e) { return []; }
 }
 
-const isTechNoise = t => /коридора\s+репо|ставки\s+переноса|риск-параметров|порядке\s+сбора\s+заявок|об\s+изменении\s+параметров|дискретный\s+аукцион|клирингов|обеспечения\s+по\s+сделкам|регистрации\s+(программы|выпуска|дополнительного|изменений)|итоги\s+выпуска|присвоении\s+идентификационного|включении\s+ценных\s+бумаг|прекращении\s+торгов|допуске\s+ценных\s+бумаг|начале\s+торгов\s+облигациями|раскрыты\s+дополнительные|о\s+совершении\s+сделки|изменение\s+уставного/i.test(t || '');
+const isTechNoise = t => /коридора\s+репо|ставки\s+переноса|риск-параметров|порядке\s+сбора\s+заявок|об\s+изменении\s+параметров|верхней\s+границы|ценового\s+коридора|диапазона\s+оценки|дискретный\s+аукцион|клирингов|обеспечения\s+по\s+сделкам|регистрации\s+(программы|выпуска|дополнительного|изменений)|итоги\s+выпуска|присвоении\s+идентификационного|включении\s+ценных\s+бумаг|прекращении\s+торгов|допуске\s+ценных\s+бумаг|начале\s+торгов\s+облигациями|раскрыты\s+дополнительные|о\s+совершении\s+сделки|изменение\s+уставного/i.test(t || '');
 
 async function loadNews() {
   const newsWrap = $('news-list');
@@ -996,7 +997,8 @@ async function loadNews() {
 
   const seen = new Set(), exact = [], macro = [], other = [];
   const pKeys = state.portfolio.flatMap(a => [a.ticker.toLowerCase(), (a.name || '').toLowerCase().split(' ')[0]]).filter(k => k.length > 2);
-  const mKeys = ['дивиденд', 'дивидендн', 'ставк', 'центробанк', 'цб рф', 'офз', 'индекс мосбиржи', 'инфляц', 'рубл', 'нефт', 'санкц'];
+  const mKeys = ['ключев', 'совет директоров', 'центробанк', 'цб рф', 'регулятор', 'инфляц', 'ввп', 'официальный курс', 'доллар', 'евро', 'юан', 'нефт', 'брент', 'баррел', 'опек', 'санкц', 'индекс мосбиржи', 'ставк', 'дивиденд', 'дивидендн', 'рубл', 'офз'];
+  const mMover = ['ключев', 'совет директоров', 'центробанк', 'цб рф', 'инфляц', 'официальный курс', 'нефт', 'брент', 'баррел', 'опек', 'санкц', 'ввп', 'доллар', 'евро'];
 
   for (const it of [...rbc, ...moexNews]) {
     if (!it.title || isTechNoise(it.title)) continue;
@@ -1009,16 +1011,27 @@ async function loadNews() {
     else other.push(it);
   }
 
-  exact.sort((a, b) => (pKeys.some(k => b.title.toLowerCase().includes(k)) ? 1 : 0) - (pKeys.some(k => a.title.toLowerCase().includes(k)) ? 1 : 0));
-  const pool = exact.length ? exact : (macro.length ? macro : other);
+  macro.sort((a, b) => (mMover.some(k => (b.title + ' ' + (b.description || '')).toLowerCase().includes(k)) ? 1 : 0) - (mMover.some(k => (a.title + ' ' + (a.description || '')).toLowerCase().includes(k)) ? 1 : 0));
+  // Сверху — события всего рынка (ставка, инфляция, валюта, нефть), затем тикеры портфеля
+  const pool = [...macro, ...exact, ...other];
   state.newsMatched = exact.length > 0;
-  state.news = pool.slice(0, 3).map(it => ({
-    title: it.title, link: it.link, date: (it.pubDate || '').slice(0, 16), source: it.source || '',
-    alert: /упал|обвал|санкц|отмен|убыт|повыс/i.test(it.title || '')
-  }));
+  state.news = pool.slice(0, 3).map(it => {
+    let sum = decodeHtml(it.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const cut = sum.search(/[.!?]\s/);
+    if (cut > 0) sum = sum.slice(0, cut + 1);
+    if (sum.length > 150) sum = sum.slice(0, 147) + '…';
+    let ttl = it.title;
+    if (ttl.length > 130) ttl = ttl.slice(0, 127) + '…';
+    const low = (it.title + ' ' + (it.description || '')).toLowerCase();
+    return {
+      title: ttl, link: it.link, date: (it.pubDate || '').slice(0, 16), source: it.source || '', sum,
+      alert: /упал|обвал|санкц|отмен|убыт|повыс/i.test(it.title || ''),
+      market: mMover.some(k => low.includes(k))
+    };
+  });
 
-  newsWrap.innerHTML = (state.newsMatched ? '' : '<div class="news-item" style="border-left:3px solid var(--wrn);">ℹ️ По тикерам тихо — топ-3 новостей рынка:</div>') +
-    state.news.map(n => `<div class="news-item ${n.alert ? 'alert' : ''}"><small style="color:var(--mut);">${escHtml(n.date)}${n.source ? ' • ' + escHtml(n.source) : ''}</small><a href="${escHtml(n.link)}" target="_blank" rel="noopener">${escHtml(n.title)}</a></div>`).join('');
+  newsWrap.innerHTML = (exact.length && macro.length ? '<div class="news-item" style="border-left:3px solid var(--wrn);">📊 Сверху — события всего рынка, ниже — ваши тикеры:</div>' : '<div class="news-item" style="border-left:3px solid var(--wrn);">📊 Главное для рынка сейчас:</div>') +
+    state.news.map(n => `<div class="news-item ${n.alert ? 'alert' : ''}"><small style="color:var(--mut);">${escHtml(n.date)}${n.source ? ' • ' + escHtml(n.source) : ''}</small><a href="${escHtml(n.link)}" target="_blank" rel="noopener">${escHtml(n.title)}</a>${n.sum ? `<div style="font-size:12px;margin-top:3px;">${escHtml(n.sum)}</div>` : ''}</div>`).join('');
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -1382,7 +1395,7 @@ async function callOpenAIStyle(url, key, model, sys, content, temp = 0.4, extraH
 
 async function callBot1(userPrompt, imageUrl = '', forceJson = false) {
   if (cfg.ai1Provider !== 'gigachat' && !cfg.ai1Key) throw new Error('Укажите API-ключ Бота №1 в настройках «🤖 ИИ»');
-  const sys = forceJson ? 'Верни только чистый JSON-массив без пояснений и markdown.' : 'Ты российский портфельный управляющий (MOEX). Правила ответа: 1) По КАЖДОЙ бумаге портфеля дай вердикт одной строкой: ДЕРЖАТЬ / ДОКУПАТЬ / РЕЗАТЬ + конкретный уровень цены (для докупки или стопа) + обоснование в 1-2 строки. 2) Учитывай чистые дивиденды (после 13% НДФЛ), статусы УТВЕРЖДЁН/ПРЕДП., риск 1-2% на сделку и сигналы алгоритма. 3) В конце всегда давай блок «ТОП-3 ДЕЙСТВИЯ» — что сделать прямо сейчас, по пунктам. 4) Не пересказывай сводку портфеля обратно — только выводы и действия. Модель Ядро+Спутник, поведенческий профиль из журнала.';
+  const sys = forceJson ? 'Верни только чистый JSON-массив без пояснений и markdown.' : 'Ты российский портфельный управляющий (MOEX). Правила ответа: 1) По КАЖДОЙ бумаге портфеля дай вердикт одной строкой: ДЕРЖАТЬ / ДОКУПАТЬ / РЕЗАТЬ + конкретный уровень цены (для докупки или стопа) + обоснование в 1-2 строки. 2) Учитывай чистые дивиденды (после 13% НДФЛ), статусы УТВЕРЖДЁН/ПРЕДП., риск 1-2% на сделку и сигналы алгоритма. 3) В конце всегда давай блок «ТОП-3 ДЕЙСТВИЯ» — что сделать прямо сейчас, по пунктам. 4) Не пересказывай сводку портфеля обратно — только выводы и действия. 5) Запрещены общие фразы без цены («мониторить», «наблюдать», «регулярно анализировать») — каждое действие снабжай уровнем цены в ₽. Модель Ядро+Спутник, поведенческий профиль из журнала.';
   if (cfg.ai1Provider === 'gigachat') {
     if (imageUrl) throw new Error('GigaChat в режиме шлюза не принимает фото напрямую. Переключите Бота №1 на OpenRouter.');
     return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat-2', sys, userPrompt, forceJson ? 0.1 : 0.4);
@@ -1392,7 +1405,7 @@ async function callBot1(userPrompt, imageUrl = '', forceJson = false) {
 }
 
 async function callBot2Critic(userPrompt, imageUrl = '') {
-  const sys = 'Ты жёсткий независимый риск-менеджер. Ищи перекосы, ловушки дивидендных гэпов (особенно у бумаг со статусом «ПРЕДП.»), нарушение лимита риска 1-2% и опасные паттерны (кураж, месть рынку). Проверяй сигналы алгоритма по статистике бэктеста.';
+  const sys = 'Ты жёсткий независимый риск-менеджер MOEX. Правила строгие: ЗАПРЕЩЕНЫ общие фразы без цифр («диверсифицировать портфель», «регулярно анализировать», «изучить информацию», «следить за рынком») — такой ответ считается провалом. По КАЖДОЙ бумаге портфеля дай строку: тикер → стоп-лосс в ₽ (конкретное число), тейк-профит в ₽, доля позиции в % портфеля, риск по стопу в ₽ (расчёт от объёма позиции) и риск в % депозита; отметь, вписывается ли он в лимит 1-2% на сделку. Ищи перекосы, ловушки дивидендных гэпов (особенно у бумаг со статусом «ПРЕДП.»), нарушение лимита риска 1-2% и опасные паттерны из журнала (кураж, месть рынку). Проверяй сигналы алгоритма по статистике бэктеста. В конце всегда блок «ВЕРДИКТ КРИТИКА» — ровно 3 действия, каждое с конкретной ценой в ₽: что купить/продать/перенести прямо сейчас.';
   if (cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat' && !cfg.ai2Key) {
     return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat-3-Ultra', sys, userPrompt, 0.4);
   }
@@ -1435,6 +1448,19 @@ function renderSavedChat() {
   chat.scrollTop = chat.scrollHeight;
 }
 
+function aiChannelLabel(prov, key, model, botName) {
+  const m = (model || '').trim();
+  if (prov === 'gigachat') return `GigaChat (${botName}) через шлюз`;
+  if (prov === 'groq' && /^gsk_/.test(key || '')) return `Groq: ${m || 'openai/gpt-oss-120b'}`;
+  if (/^sk-or-/.test(key || '')) return `OpenRouter: ${m || 'модель по умолчанию'}`;
+  return botName + (m ? `: ${m}` : '');
+}
+function criticChannelLabel() {
+  if (cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat' && !cfg.ai2Key) return 'GigaChat (Критик) через шлюз';
+  return aiChannelLabel(cfg.ai2Provider, cfg.ai2Key || cfg.ai1Key, cfg.ai2Model, 'Бот №2');
+}
+const metaLine = txt => `<div class="msg-meta">· ${escHtml(txt)}</div>`;
+
 const errWithRetry = (title, msg) => `❌ <b>${title}:</b> ${escHtml(msg)}<br><button type="button" class="btn-pri" style="margin-top:6px;min-height:34px;padding:5px 10px;" onclick="retryLastAI()">↻ Повторить</button>`;
 function retryLastAI() { const r = state.lastAIRequest; if (r && (r.text || r.img)) sendAIMessage(r.mode, { ...r }); }
 function quickPrompt(text, mode = 'dual') { $('ai-prompt').value = text; sendAIMessage(mode); }
@@ -1453,22 +1479,22 @@ async function sendAIMessage(mode = 'dual', retryData = null) {
     const fullPrompt = `${buildPortfolioContext()}\n\nЗАПРОС:\n${userText || 'Проанализируй прикреплённое изображение.'}`;
     if (mode === 'critic') {
       const l2 = appendChatMsg('critic', '🔴 <b>Критик:</b> проверяю риски...');
-      try { const a2 = await callBot2Critic(fullPrompt, img); const h2 = `🔴 <b>Риск-менеджер:</b>\n${escHtml(a2)}`; l2.innerHTML = h2; appendChatMsg('critic', h2, '', true); l2.remove(); }
+      try { const a2 = await callBot2Critic(fullPrompt, img); const h2 = `🔴 <b>Риск-менеджер:</b>\n${escHtml(a2)}${metaLine(criticChannelLabel())}`; l2.innerHTML = h2; appendChatMsg('critic', h2, '', true); l2.remove(); }
       catch (e) { l2.innerHTML = errWithRetry('Ошибка Критика', e.message); }
       return;
     }
     let plan1 = '';
     const l1 = appendChatMsg('strategist', '🟢 <b>Стратег:</b> анализирую портфель, журнал и сигналы...');
-    try { plan1 = await callBot1(fullPrompt, img, false); const h1 = `🟢 <b>Стратег:</b>\n${escHtml(plan1)}`; l1.innerHTML = h1; appendChatMsg('strategist', h1, '', true); l1.remove(); }
+    try { plan1 = await callBot1(fullPrompt, img, false); const h1 = `🟢 <b>Стратег:</b>\n${escHtml(plan1)}${metaLine(aiChannelLabel(cfg.ai1Provider, cfg.ai1Key, cfg.ai1Model, 'Бот №1'))}`; l1.innerHTML = h1; appendChatMsg('strategist', h1, '', true); l1.remove(); }
     catch (e) { l1.innerHTML = errWithRetry('Ошибка Бота №1', e.message); return; }
 
     let criticText = '';
     const l2 = appendChatMsg('critic', '🔴 <b>Критик:</b> ищу слабые места...');
-    try { criticText = await callBot2Critic(`${fullPrompt}\n\nПЛАН СТРАТЕГА:\n${plan1}`, img); const h2 = `🔴 <b>Риск-менеджер:</b>\n${escHtml(criticText)}`; l2.innerHTML = h2; appendChatMsg('critic', h2, '', true); l2.remove(); }
+    try { criticText = await callBot2Critic(`${fullPrompt}\n\nПЛАН СТРАТЕГА:\n${plan1}`, img); const h2 = `🔴 <b>Риск-менеджер:</b>\n${escHtml(criticText)}${metaLine(criticChannelLabel())}`; l2.innerHTML = h2; appendChatMsg('critic', h2, '', true); l2.remove(); }
     catch (e) { l2.innerHTML = errWithRetry('Ошибка Критика', e.message); }
     if (criticText) {
       const l3 = appendChatMsg('arbiter', '⚖️ <b>Арбитр:</b> сверяю вердикты и выношу решение...');
-      try { const a3 = await callArbiter(`${fullPrompt}\n\nПЛАН СТРАТЕГА:\n${plan1}\n\nКРИТИКА РИСК-МЕНЕДЖЕРА:\n${criticText}`); const h3 = `⚖️ <b>Арбитр — РЕШЕНИЕ:</b>\n${escHtml(a3)}`; l3.innerHTML = h3; appendChatMsg('arbiter', h3, '', true); l3.remove(); }
+      try { const a3 = await callArbiter(`${fullPrompt}\n\nПЛАН СТРАТЕГА:\n${plan1}\n\nКРИТИКА РИСК-МЕНЕДЖЕРА:\n${criticText}`); const h3 = `⚖️ <b>Арбитр — РЕШЕНИЕ:</b>\n${escHtml(a3)}${metaLine(criticChannelLabel())}`; l3.innerHTML = h3; appendChatMsg('arbiter', h3, '', true); l3.remove(); }
       catch (e) { l3.innerHTML = errWithRetry('Ошибка Арбитра', e.message); }
     }
   } finally {
