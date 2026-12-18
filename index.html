@@ -104,7 +104,7 @@
   .toast { position: fixed; top: calc(64px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 20px; font-size: 13px; font-weight: 700; z-index: 500; display: none; max-width: 92vw; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
 </style>
 </head>
-<body data-from-saved-file="1" class="dark">
+<body class="dark">
 
 <header>
   <div class="brand"><span class="dot live" id="moex-dot"></span> Инвест v3.4</div>
@@ -1340,22 +1340,19 @@ async function callOpenAIStyle(url, key, model, sys, content, temp = 0.4, extraH
   const headers = { 'Content-Type': 'application/json', ...extraHeaders };
   if (key) headers['Authorization'] = `Bearer ${key}`;
   const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content }], temperature: temp }) });
-  if (res.status === 403) throw new Error('HTTP 403: шлюз отклонил запрос. Проверьте публичный доступ функции.');
-  if (res.status === 401) throw new Error('Ошибка авторизации (401): проверьте API-ключ или токен шлюза.');
   const data = await res.json().catch(() => ({}));
   if (data.ok === false) throw new Error(data.error || 'Ошибка шлюза');
+  if (res.status === 401) throw new Error('Ошибка авторизации (401): проверьте API-ключ или токен шлюза.');
   const text = data.choices?.[0]?.message?.content || data.answer;
   if (!res.ok || !text) throw new Error(data.error?.message || `HTTP ${res.status}`);
   return text;
 }
 
 async function callBot1(userPrompt, imageUrl = '', forceJson = false) {
-  const isGateway = cfg.ai1Provider === 'gigachat';
-  if (!isGateway && !cfg.ai1Key) throw new Error('Укажите API-ключ Бота №1 в настройках «🤖 ИИ»');
-  const sys = forceJson ? 'Верни только чистый JSON-массив без пояснений и markdown.' : 'Ты российский портфельный управляющий (MOEX). Правила ответа: 1) По КАЖДОЙ бумаге портфеля дай вердикт одной строкой: ДЕРЖАТЬ / ДОКУПАТЬ / РЕЗАТЬ + конкретный уровень цены (для докупки или стопа) + обоснование в 1-2 строки. 2) Учитывай чистые дивиденды (после 13% НДФЛ), статусы УТВЕРЖДЁН/ПРЕДП., риск 1-2% на сделку и сигналы алгоритма. 3) В конце всегда давай блок «ТОП-3 ДЕЙСТВИЯ» — что сделать прямо сейчас, по пунктам. 4) Не пересказывай сводку портфеля обратно — только выводы и действия. Модель Ядро+Спутник, поведенческий профиль из журнала.
-';
-  if (isGateway) {
-    if (imageUrl) throw new Error('Шлюз Yandex не принимает фото напрямую. Для фото переключите Бота №1 на OpenRouter.');
+  if (cfg.ai1Provider !== 'gigachat' && !cfg.ai1Key) throw new Error('Укажите API-ключ Бота №1 в настройках «🤖 ИИ»');
+  const sys = forceJson ? 'Верни только чистый JSON-массив без пояснений и markdown.' : 'Ты российский портфельный управляющий (MOEX). Правила ответа: 1) По КАЖДОЙ бумаге портфеля дай вердикт одной строкой: ДЕРЖАТЬ / ДОКУПАТЬ / РЕЗАТЬ + конкретный уровень цены (для докупки или стопа) + обоснование в 1-2 строки. 2) Учитывай чистые дивиденды (после 13% НДФЛ), статусы УТВЕРЖДЁН/ПРЕДП., риск 1-2% на сделку и сигналы алгоритма. 3) В конце всегда давай блок «ТОП-3 ДЕЙСТВИЯ» — что сделать прямо сейчас, по пунктам. 4) Не пересказывай сводку портфеля обратно — только выводы и действия. Модель Ядро+Спутник, поведенческий профиль из журнала.';
+  if (cfg.ai1Provider === 'gigachat') {
+    if (imageUrl) throw new Error('GigaChat в режиме шлюза не принимает фото напрямую. Переключите Бота №1 на OpenRouter.');
     return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat-2', sys, userPrompt, forceJson ? 0.1 : 0.4);
   }
   const content = imageUrl ? [{ type: 'text', text: userPrompt }, { type: 'image_url', image_url: { url: imageUrl } }] : userPrompt;
