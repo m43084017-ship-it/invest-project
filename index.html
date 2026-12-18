@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru"><head>
+<html lang="ru"><head><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Инвест-Терминал v3.4 Unified</title>
@@ -360,23 +360,25 @@
 
 <div class="modal-bg" id="ai-modal">
   <div class="modal">
-    <h3>🤖 Настройка 2 ИИ-аналитиков</h3>
+    <h3>🤖 Настройка ИИ-аналитиков</h3>
     <div class="fld"><label>Провайдер Бота №1 (Стратег + Фото)</label>
-      <select id="cfg-ai1-prov" onchange="document.getElementById('giga-box').style.display=(this.value==='gigachat')?'block':'none'">
+      <select id="cfg-ai1-prov" onchange="document.getElementById('giga-box').style.display=(this.value==='gigachat'||this.value==='yandexgpt')?'block':'none'">
         <option value="openrouter">🌐 OpenRouter Free (Без VPN + Фото 📷)</option>
-        <option value="gigachat">🇷🇺 GigaChat API (Через HTTPS/локальный шлюз)</option>
+        <option value="gigachat">🇷🇺 GigaChat API (через шлюз Yandex Cloud)</option>
+        <option value="yandexgpt">🟡 YandexGPT (через шлюз Yandex Cloud)</option>
       </select>
     </div>
     <div class="fld"><label>API-ключ Бота №1 (sk-or-v1-... или GigaChat Key)</label><input type="password" id="cfg-ai1-key" placeholder="sk-or-v1-..."></div>
     <div class="fld"><label>ID модели Бота №1</label><input id="cfg-ai1-model" placeholder="google/gemma-3-27b-it:free"></div>
     <div id="giga-box" style="display: block;">
-      <div class="fld"><label>URL шлюза GigaChat (формат OpenAI)</label><input id="cfg-giga-proxy" placeholder="http://127.0.0.1:8765/chat"></div>
+      <div class="fld"><label>URL шлюза (формат OpenAI — GigaChat/YandexGPT)</label><input id="cfg-giga-proxy" placeholder="http://127.0.0.1:8765/chat"></div>
     </div>
     <div class="fld"><label>Провайдер Бота №2 (Жёсткий критик)</label>
       <select id="cfg-ai2-prov">
         <option value="openrouter">🌐 OpenRouter Free</option>
         <option value="groq">⚡ GroqCloud Free (gsk_...)</option>
         <option value="gigachat">🇷🇺 GigaChat (через Бота №1)</option>
+        <option value="yandexgpt">🟡 YandexGPT (через шлюз Yandex Cloud)</option>
       </select>
     </div>
     <div class="fld"><label>ID модели Бота №2</label><input id="cfg-ai2-model" placeholder="meta-llama/llama-3.3-70b-instruct:free"></div>
@@ -541,7 +543,7 @@ function syncInputsFromState() {
   const clBtn = $('btn-cloud-hdr');
   clBtn.classList.toggle('ok', Boolean(cfg.cloudUrl));
   clBtn.textContent = cfg.cloudUrl ? '☁️ Онлайн' : '☁️ База';
-  $('giga-box').style.display = cfg.ai1Provider === 'gigachat' ? 'block' : 'none';
+  $('giga-box').style.display = (cfg.ai1Provider === 'gigachat' || cfg.ai1Provider === 'yandexgpt') ? 'block' : 'none';
 }
 
 function recalcAll() {
@@ -678,10 +680,26 @@ async function maybeAutoFillTicker() {
   } catch (e) {}
 }
 
+async function autoFillDivOnly(ticker) {
+  const a = state.portfolio.find(x => x.ticker === ticker);
+  if (!a || Number(a.div6m) > 0) return;
+  try {
+    const divInfo = await fetchMoexDividendInfo(ticker, a.type || 'stock');
+    const st = $('a-div-status');
+    if (divInfo?.amount > 0) {
+      $('a-div').value = divInfo.amount;
+      if (st) st.innerHTML = `${divInfo.confirmed ? '✅ Утв. MOEX' : '⏳ Предп. (оценка)'}: ${fmtNum(divInfo.amount)} ₽ на ${divInfo.date} — автоподстановка из MOEX`;
+    } else if (st) st.innerHTML = 'ℹ️ Выплат не найдено — впиши дивиденд вручную';
+  } catch (e) {}
+}
+
 async function callArbiter(userPrompt) {
-  const sys = 'Ты верховный арбитр инвестиционного комитета. Тебе дали запрос инвестора, план Стратега и критику Риск-менеджера. Правила: 1) Сравни вердикты по каждой бумаге и ЯВНО перечисли РАСХОЖДЕНИЯ — где Стратег и Критик противоречат друг другу. 2) По каждому расхождению вынеси вердикт: чья позиция лучше опирается на факты (цены, чистые дивиденды после 13% НДФЛ, статусы УТВЕРЖДЁН/ПРЕДП., стопы, лимит риска 1-2%, сигналы алгоритма) и почему. 3) Если оба правы лишь частично — предложи компромисс (частичная докупка, перенос стопа, ожидание). 4) В конце всегда давай блок «РЕШЕНИЕ»: по каждой бумаге одна строка — действие с конкретным уровнем цены. 5) Не придумывай данных, которых нет в сводке; если фактов не хватает — скажи об этом прямо.';
+  const sys = 'Ты верховный арбитр инвестиционного комитета. Тебе дали запрос инвестора, план Стратега и критику Риск-менеджера. Правила: 1) Сравни вердикты по каждой бумаге и ЯВНО перечисли РАСХОЖДЕНИЯ — где Стратег и Критик противоречат друг другу. 2) По каждому расхождению вынеси вердикт: чья позиция лучше опирается на факты (цены, чистые дивиденды после 13% НДФЛ, статусы УТВЕРЖДЁН/ПРЕДП., стопы, лимит риска 1-2%, сигналы алгоритма) и почему. 3) Если оба правы лишь частично — предложи компромисс (частичная докупка, перенос стопа, ожидание). 4) В конце всегда давай блок «РЕШЕНИЕ»: по каждой бумаге одна строка — действие с конкретным уровнем цены. 5) Не придумывай данных, которых нет в сводке; если фактов не хватает — скажи об этом прямо. ЗАПРЕЩЕНО копировать формулировки Критика дословно: дай СВОЁ итоговое решение по каждой бумаге — действие (держать/продать/докупить), стоп, тейк, объём в шт. и % риска, с опорой на цифры портфеля.';
   if (cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat' && !cfg.ai2Key) {
     return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat-2', sys, userPrompt, 0.3);
+  }
+  if (cfg.ai2Provider === 'yandexgpt') {
+    return await callGateway('yandexgpt', sys, userPrompt, 0.3);
   }
   if (cfg.ai2Provider === 'groq' && /^gsk_/.test(cfg.ai2Key || '')) {
     return await callOpenAIStyle('https://api.groq.com/openai/v1/chat/completions', cfg.ai2Key, 'openai/gpt-oss-120b', sys, userPrompt, 0.3);
@@ -721,6 +739,7 @@ function openEditAsset(ticker) {
   $('btn-del-asset').style.display = 'inline-block';
   $('btn-close-to-journal').style.display = 'inline-block';
   openModal('asset-modal');
+  autoFillDivOnly(ticker);
 }
 
 function saveAsset() {
@@ -986,7 +1005,7 @@ async function fetchMoexSitenews() {
   } catch (e) { return []; }
 }
 
-const isTechNoise = t => /коридора\s+репо|ставки\s+переноса|риск-параметров|порядке\s+сбора\s+заявок|об\s+изменении\s+параметров|дискретный\s+аукцион|клирингов|обеспечения\s+по\s+сделкам|регистрации\s+(программы|выпуска|дополнительного|изменений)|итоги\s+выпуска|присвоении\s+идентификационного|включении\s+ценных\s+бумаг|прекращении\s+торгов|допуске\s+ценных\s+бумаг|начале\s+торгов\s+облигациями|раскрыты\s+дополнительные|о\s+совершении\s+сделки|изменение\s+уставного|верхней\s+границы|ценового\s+коридора|диапазона\s+оценки|графиком\s+торгов|параметров\s+торгов/i.test(t || '');
+const isTechNoise = t => /коридора\s+репо|верхней\s+границы|ставки\s+переноса|риск-параметров|порядке\s+сбора\s+заявок|об\s+изменении\s+параметров|дискретный\s+аукцион|клирингов|обеспечения\s+по\s+сделкам|регистрации\s+(программы|выпуска|дополнительного|изменений)|итоги\s+выпуска|присвоении\s+идентификационного|включении\s+ценных\s+бумаг|прекращении\s+торгов|допуске\s+ценных\s+бумаг|начале\s+торгов\s+облигациями|раскрыты\s+дополнительные|о\s+совершении\s+сделки|изменение\s+уставного|верхней\s+границы|ценового\s+коридора|диапазона\s+оценки|графиком\s+торгов|параметров\s+торгов/i.test(t || '');
 
 async function loadNews() {
   const newsWrap = $('news-list');
@@ -1016,16 +1035,17 @@ async function loadNews() {
   const prioOf = it => { const t = (it.title + ' ' + (it.description || '')).toLowerCase(); let best = mPrio.length; mPrio.forEach((k, i) => { if (t.includes(k) && i < best) best = i; }); return best; };
   macro.sort((a, b) => prioOf(a) - prioOf(b));
   exact.sort((a, b) => (pKeys.some(k => b.title.toLowerCase().includes(k)) ? 1 : 0) - (pKeys.some(k => a.title.toLowerCase().includes(k)) ? 1 : 0));
-  const pool = [...macro, ...exact, ...other];
+  const pool = [...macro.map(x => [x, '🌐 весь рынок']), ...exact.map(x => [x, '📌 ваш тикер']), ...other.map(x => [x, '📰 рынок'])];
   state.newsMatched = exact.length > 0;
-  state.news = pool.slice(0, 3).map(it => ({
+  state.news = pool.slice(0, 3).map(([it, tag]) => ({
     title: it.title, link: it.link, date: (it.pubDate || '').slice(0, 16), source: it.source || '',
     summary: oneLine(it.description),
+    tag,
     alert: /упал|обвал|санкц|отмен|убыт|повыс/i.test(it.title || '')
   }));
 
   newsWrap.innerHTML = (state.newsMatched ? '' : '<div class="news-item" style="border-left:3px solid var(--wrn);">ℹ️ По тикерам тихо — топ-3 рычагов рынка:</div>') +
-    state.news.map(n => `<div class="news-item ${n.alert ? 'alert' : ''}"><small style="color:var(--mut);">${escHtml(n.date)}${n.source ? ' • ' + escHtml(n.source) : ''}</small><br><a href="${escHtml(n.link)}" target="_blank" rel="noopener">${escHtml(n.title.length > 130 ? n.title.slice(0, 127) + '…' : n.title)}</a>${n.summary && n.summary !== n.title ? `<div class="news-sum">${escHtml(n.summary)}</div>` : ''}</div>`).join('');
+    state.news.map(n => `<div class="news-item ${n.alert ? 'alert' : ''}"><small style="color:var(--mut);">${escHtml(n.date)}${n.tag ? ' • <b>' + escHtml(n.tag) + '</b>' : ''}${n.source ? ' • ' + escHtml(n.source) : ''}</small><br><a href="${escHtml(n.link)}" target="_blank" rel="noopener">${escHtml(n.title.length > 130 ? n.title.slice(0, 127) + '…' : n.title)}</a>${n.summary && n.summary !== n.title ? `<div class="news-sum">${escHtml(n.summary)}</div>` : ''}</div>`).join('');
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -1332,8 +1352,9 @@ function buildPortfolioContext() {
     const netDiv = qty * (Number(a.div6m) || 0) * (a.type === 'fund' ? 1 : 0.87);
     totalNetDiv += netDiv;
     const pnlPct = buy > 0 ? (((cur - buy) / buy) * 100).toFixed(1) : '0';
+    const pnlRub = Math.round(qty * (cur - buy));
     const divStat = a.div6m > 0 && a.divDate ? `див. ${fmtNum(a.div6m)} ₽ (${a.divConfirmed ? 'УТВЕРЖДЁН' : 'ПРЕДП.'} ${a.divDate})` : 'див. н/д';
-    return `- ${a.ticker} (${a.name}, ${a.type}): ${qty} шт., ср. ${buy}₽, тек. ${cur}₽ (${pnlPct}%), сумма ${Math.round(val)}₽, ${divStat}, SL=${a.slPrice || 'нет'}, TP=${a.tpPrice || 'нет'}`;
+    return `- ${a.ticker} (${a.name}, ${a.type}): ${qty} шт., ср. ${buy}₽, тек. ${cur}₽ (${pnlPct}%, P&L ${pnlRub >= 0 ? '+' : ''}${pnlRub} ₽)${cur < buy ? ' ⚠️ УБЫТОК' : ''}, сумма ${Math.round(val)}₽, ${divStat}, SL=${a.slPrice || 'нет'}, TP=${a.tpPrice || 'нет'}`;
   });
 
   const m = computeJournalMetrics(), A = analyzeBehavior(), beh = [];
@@ -1348,6 +1369,7 @@ function buildPortfolioContext() {
   return [
     `ПОРТФЕЛЬ (итого ${Math.round(totalCur)} ₽, чист. див. 6м: ${Math.round(totalNetDiv)} ₽):\n${lines.join('\n') || 'Пусто'}`,
     `ЦЕЛЬ: +${state.strategy?.targetPct || 25}% за ${state.strategy?.months || 6} мес. Фокус: ${(state.strategy?.aspects || []).join(', ')}.`,
+    `ПРАВИЛА РАЗБОРА: 1) Если у бумаги уровень (SL/TP/цена продажи) НИЖЕ её текущей цены — НЕ предлагай «продать ниже X»: ниже текущей цены продать нельзя, вместо этого давай действие по рынку прямо сейчас с конкретным количеством штук. 2) По каждой бумаге в убытке назови цифру убытка в рублях и решение: держать с обоснованием или продать по рынку.`,
     `ЖУРНАЛ СДЕЛОК: ${m.n} сд., P&L ${Math.round(m.totalPL)} ₽, WinRate ${m.winRate.toFixed(1)}%, PF ${m.profitFactor === Infinity ? '∞' : m.profitFactor.toFixed(2)}, MaxDD ${m.maxDDPct.toFixed(1)}%.`,
     beh.length ? `ПОВЕДЕНИЕ ТРЕЙДЕРА: ${beh.join('; ')}.` : '',
     sigSummary ? `СИГНАЛЫ АЛГОРИТМА: ${sigSummary}.` : '',
@@ -1387,12 +1409,22 @@ async function callOpenAIStyle(url, key, model, sys, content, temp = 0.4, extraH
   return text;
 }
 
+async function callGateway(model, sys, userPrompt, temp = 0.4) {
+  const url = (cfg.gigaProxy || '').trim();
+  if (!url) throw new Error('Укажите URL шлюза Yandex Cloud (ссылку Функции) в настройках «🤖 ИИ».');
+  return await callOpenAIStyle(url, '', model, sys, userPrompt, temp);
+}
+
 async function callBot1(userPrompt, imageUrl = '', forceJson = false) {
-  if (cfg.ai1Provider !== 'gigachat' && !cfg.ai1Key) throw new Error('Укажите API-ключ Бота №1 в настройках «🤖 ИИ»');
+  if (cfg.ai1Provider !== 'gigachat' && cfg.ai1Provider !== 'yandexgpt' && !cfg.ai1Key) throw new Error('Укажите API-ключ Бота №1 в настройках «🤖 ИИ»');
   const sys = forceJson ? 'Верни только чистый JSON-массив без пояснений и markdown.' : 'Ты российский портфельный управляющий (MOEX). Правила ответа: 1) По КАЖДОЙ бумаге портфеля дай вердикт одной строкой: ДЕРЖАТЬ / ДОКУПАТЬ / РЕЗАТЬ + конкретный уровень цены в ₽ (для докупки или стопа) + обоснование в 1-2 строки. 2) Учитывай чистые дивиденды (после 13% НДФЛ), статусы УТВЕРЖДЁН/ПРЕДП., риск 1-2% на сделку и сигналы алгоритма. 3) В конце всегда давай блок «ТОП-3 ДЕЙСТВИЯ» — что сделать прямо сейчас, по пунктам. 4) Не пересказывай сводку портфеля обратно — только выводы и действия. 5) ЗАПРЕЩЕНО предлагать действия без уровня цены в ₽: фразы «мониторить», «наблюдать», «следить за рынком» без конкретной цифры считаются провалом ответа. Модель Ядро+Спутник, поведенческий профиль из журнала.';
   if (cfg.ai1Provider === 'gigachat') {
     if (imageUrl) throw new Error('GigaChat в режиме шлюза не принимает фото напрямую. Переключите Бота №1 на OpenRouter.');
     return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat-2', sys, userPrompt, forceJson ? 0.1 : 0.4);
+  }
+  if (cfg.ai1Provider === 'yandexgpt') {
+    if (imageUrl) throw new Error('YandexGPT в режиме шлюза не принимает фото. Переключите Бота №1 на OpenRouter.');
+    return await callGateway('yandexgpt', sys, userPrompt, forceJson ? 0.1 : 0.4);
   }
   const content = imageUrl ? [{ type: 'text', text: userPrompt }, { type: 'image_url', image_url: { url: imageUrl } }] : userPrompt;
   return await callOpenAIStyle('https://openrouter.ai/api/v1/chat/completions', cfg.ai1Key, (cfg.ai1Model || '').trim() || 'google/gemma-3-27b-it:free', sys, content, forceJson ? 0.1 : 0.4, { 'HTTP-Referer': location.href || 'https://invest.local', 'X-Title': 'Invest v3.4' });
@@ -1402,6 +1434,9 @@ async function callBot2Critic(userPrompt, imageUrl = '') {
   const sys = 'Ты жёсткий независимый риск-менеджер. ЗАПРЕЩЕНО давать общие советы без цифр: фразы «диверсифицировать», «регулярно анализировать», «изучить информацию», «мониторить рынок» считаются провалом ответа. По КАЖДОЙ бумаге портфеля укажи: стоп-лосс в ₽, тейк-профит в ₽, долю позиции в % портфеля, риск по стопу в ₽ и в % депозита, пометку «в лимите 1-2%» или «НАРУШЕНИЕ лимита». Ищи перекосы, ловушки дивидендных гэпов (особенно у бумаг со статусом «ПРЕДП.») и опасные паттерны (кураж, месть рынку). Сигналы алгоритма сверяй со статистикой бэктеста. В конце всегда давай блок «ВЕРДИКТ КРИТИКА»: ровно 3 действия с конкретными ценами в ₽ — что сделать прямо сейчас.';
   if (cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat' && !cfg.ai2Key) {
     return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat-3-Ultra', sys, userPrompt, 0.4);
+  }
+  if (cfg.ai2Provider === 'yandexgpt') {
+    return await callGateway('yandexgpt', sys, userPrompt, 0.4);
   }
   if (!imageUrl && cfg.ai2Provider === 'groq' && /^gsk_/.test(cfg.ai2Key || '')) {
     return await callOpenAIStyle('https://api.groq.com/openai/v1/chat/completions', cfg.ai2Key, 'openai/gpt-oss-120b', sys, userPrompt, 0.4);
@@ -1443,14 +1478,16 @@ function renderSavedChat() {
 }
 
 function aiSig(channel) {
-  const viaBot1 = cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat' && !cfg.ai2Key;
-  const groqOk = cfg.ai2Provider === 'groq' && /^gsk_/.test(cfg.ai2Key || '');
-  const giga = name => `· GigaChat ${name} через шлюз`;
+  const p1 = cfg.ai1Provider, p2 = cfg.ai2Provider;
+  const viaBot1 = (p1 === 'gigachat' || p1 === 'yandexgpt') && (p2 === 'gigachat' || p2 === 'yandexgpt') && !cfg.ai2Key;
+  const groqOk = p2 === 'groq' && /^gsk_/.test(cfg.ai2Key || '');
+  const giga = name => `· GigaChat ${name} через шлюз (хост — Yandex Cloud)`;
+  const ya = name => `· YandexGPT ${name} через шлюз (хост — Yandex Cloud)`;
   const orM = m => `· OpenRouter: ${m}`;
   const bot2Model = (cfg.ai2Model || '').trim() || 'meta-llama/llama-3.3-70b-instruct:free';
-  if (channel === 'bot1') return cfg.ai1Provider === 'gigachat' ? giga('2') : orM((cfg.ai1Model || '').trim() || 'google/gemma-3-27b-it:free');
-  if (channel === 'critic') return viaBot1 ? giga('3-Ultra') : (groqOk ? '· Groq: openai/gpt-oss-120b' : orM(bot2Model));
-  if (channel === 'arbiter') return viaBot1 ? giga('2') : (groqOk ? '· Groq: openai/gpt-oss-120b' : orM(bot2Model));
+  if (channel === 'bot1') return p1 === 'gigachat' ? giga('2') : (p1 === 'yandexgpt' ? ya('Lite') : orM((cfg.ai1Model || '').trim() || 'google/gemma-3-27b-it:free'));
+  if (channel === 'critic') return viaBot1 ? (p1 === 'yandexgpt' ? ya('Lite') : giga('3-Ultra')) : (p2 === 'yandexgpt' ? ya('Lite') : (groqOk ? '· Groq: openai/gpt-oss-120b' : orM(bot2Model)));
+  if (channel === 'arbiter') return viaBot1 ? (p1 === 'yandexgpt' ? ya('Lite') : giga('2')) : (p2 === 'yandexgpt' ? ya('Lite') : (groqOk ? '· Groq: openai/gpt-oss-120b' : orM(bot2Model)));
   return '';
 }
 const errWithRetry = (title, msg) => `❌ <b>${title}:</b> ${escHtml(msg)}<br><button type="button" class="btn-pri" style="margin-top:6px;min-height:34px;padding:5px 10px;" onclick="retryLastAI()">↻ Повторить</button>`;
@@ -1624,7 +1661,7 @@ $('btn-ai-hdr').addEventListener('click', () => {
   $('cfg-ai2-prov').value = cfg.ai2Provider || 'openrouter';
   $('cfg-ai2-model').value = cfg.ai2Model || 'meta-llama/llama-3.3-70b-instruct:free';
   $('cfg-ai2-key').value = cfg.ai2Key || '';
-  $('giga-box').style.display = cfg.ai1Provider === 'gigachat' ? 'block' : 'none';
+  $('giga-box').style.display = (cfg.ai1Provider === 'gigachat' || cfg.ai1Provider === 'yandexgpt') ? 'block' : 'none';
 });
 $('btn-cloud-hdr').addEventListener('click', () => {
   $('cfg-cloud-url').value = cfg.cloudUrl || ''; $('cfg-pin').value = cfg.pin || 'default';
