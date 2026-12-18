@@ -2,7 +2,7 @@
 <html lang="ru"><head><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Инвест-Терминал v3.5 Unified</title>
+<title>Инвест-Терминал v3.5 Unified (Критик лёгкий)</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><text y=%27.9em%27 font-size=%2790%27>📈</text></svg>">
 <style>
   :root {
@@ -1389,10 +1389,10 @@ function buildCriticContext() {
   if (A.expectancy) beh.push(`ожидание ${A.expectancy.pct >= 0 ? '+' : ''}${A.expectancy.pct}%`);
   if (A.avgR !== null) beh.push(`ср. R ${A.avgR}`);
   if (A.streak) beh.push(`объём после побед ${A.streak.avgA}% против ${A.streak.avgN}%`);
-  if (A.revenge && A.revenge.cases) beh.push(`«месть рынку»: ${A.revenge.bigger}/${A.revenge.cases}`);
-  const sig = (window._lastSignals || []).filter(x => x.entry && x.entry.price).slice(0, 3)
+  if (A.revenge?.cases) beh.push(`«месть рынку»: ${A.revenge.bigger}/${A.revenge.cases}`);
+  const sig = (window._lastSignals || []).filter(x => x.entry?.price).slice(0, 3)
     .map(x => `${x.ticker}: вход ${x.entry.price}, SL ${x.entry.sl}, TP ${x.entry.tp}${x.bt ? `, бэктест WR ${x.bt.winRate}%` : ''}`).join('; ');
-  const cal = (state.calendar || []).slice(0, 5).map(c => `${c.date}: ${c.text}${c.auto ? (c.confirmed ? ' [утв.]' : ' [предп.]') : ''}`).join('; ');
+  const cal = (state.calendar || []).slice(0, 5).map(c => `${c.date}: ${c.text}`).join('; ');
   return [
     `ПОРТФЕЛЬ:\n${lines.join('\n') || 'Пусто'}`,
     `ЦЕЛЬ: +${state.strategy?.targetPct || 25}% за ${state.strategy?.months || 6} мес.`,
@@ -1424,10 +1424,10 @@ function compressImageFile(file, maxW = 1280, quality = 0.8) {
   });
 }
 
-async function callOpenAIStyle(url, key, model, sys, content, temp = 0.4, extraHeaders = {}) {
+async function callOpenAIStyle(url, key, model, sys, content, temp = 0.4, extraHeaders = {}, maxTok = 0) {
   const headers = { 'Content-Type': 'application/json', ...extraHeaders };
   if (key) headers['Authorization'] = `Bearer ${key}`;
-  const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content }], temperature: temp }) });
+  const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content }], temperature: temp, ...(maxTok ? { max_tokens: maxTok } : {}) }) });
   const data = await res.json().catch(() => ({}));
   if (data.ok === false) throw new Error(data.error || 'Ошибка шлюза');
   if (res.status === 401) throw new Error('Ошибка авторизации (401): проверьте API-ключ или токен шлюза.');
@@ -1458,10 +1458,11 @@ async function callBot1(userPrompt, imageUrl = '', forceJson = false) {
 }
 
 async function callBot2Critic(userPrompt, imageUrl = '') {
-  if (typeof userPrompt === 'string' && userPrompt.length > 6000) userPrompt = userPrompt.slice(0, 6000) + '\n[Контекст сокращён для стабильности соединения]';
   const sys = 'Ты жёсткий независимый риск-менеджер. ЗАПРЕЩЕНО давать общие советы без цифр: фразы «диверсифицировать», «регулярно анализировать», «изучить информацию», «мониторить рынок» считаются провалом ответа. По КАЖДОЙ бумаге портфеля укажи: стоп-лосс в ₽, тейк-профит в ₽, долю позиции в % портфеля, риск по стопу в ₽ и в % депозита, пометку «в лимите 1-2%» или «НАРУШЕНИЕ лимита». Ищи перекосы, ловушки дивидендных гэпов (особенно у бумаг со статусом «ПРЕДП.») и опасные паттерны (кураж, месть рынку). Сигналы алгоритма сверяй со статистикой бэктеста. В конце всегда давай блок «ВЕРДИКТ КРИТИКА»: ровно 3 действия с конкретными ценами в ₽ — что сделать прямо сейчас.';
   if (cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat') {
-    return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat', sys, userPrompt, 0.4);
+    if (userPrompt.length > 6000) userPrompt = userPrompt.slice(0, 6000) + '\n[Контекст сокращён для стабильности соединения]';
+    userPrompt += '\n\nОТВЕТ: компактно, до 200 слов — вердикт и не более 3 действий.';
+    return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat', sys, userPrompt, 0.4, {}, 800);
   }
   if (cfg.ai2Provider === 'yandexgpt') {
     return await callGateway('yandexgpt', sys, userPrompt, 0.4);
@@ -1508,13 +1509,13 @@ function renderSavedChat() {
 function aiSig(channel) {
   const p1 = cfg.ai1Provider, p2 = cfg.ai2Provider;
   const groqOk = p2 === 'groq' && /^gsk_/.test(cfg.ai2Key || '');
-  const giga = name => `· GigaChat ${name} через шлюз (хост — Yandex Cloud)`;
+  const giga = () => '· GigaChat через шлюз (хост — Yandex Cloud)';
   const ya = name => `· YandexGPT ${name} через шлюз (хост — Yandex Cloud)`;
   const orM = m => `· OpenRouter: ${m}`;
   const bot2Model = (cfg.ai2Model || '').trim() || 'meta-llama/llama-3.3-70b-instruct:free';
-  if (channel === 'bot1') return p1 === 'gigachat' ? giga('2') : (p1 === 'yandexgpt' ? ya('Lite') : orM((cfg.ai1Model || '').trim() || 'google/gemma-3-27b-it:free'));
-  if (channel === 'critic') return p2 === 'gigachat' ? giga('3-Ultra') : (p2 === 'yandexgpt' ? ya('Lite') : (groqOk ? '· Groq: openai/gpt-oss-120b' : orM(bot2Model)));
-  if (channel === 'arbiter') return p2 === 'gigachat' ? giga('2') : (p2 === 'yandexgpt' ? ya('Lite') : (groqOk ? '· Groq: openai/gpt-oss-120b' : orM(bot2Model)));
+  if (channel === 'bot1') return p1 === 'gigachat' ? giga() : (p1 === 'yandexgpt' ? ya('Lite') : orM((cfg.ai1Model || '').trim() || 'google/gemma-3-27b-it:free'));
+  if (channel === 'critic') return p2 === 'gigachat' ? giga() : (p2 === 'yandexgpt' ? ya('Lite') : (groqOk ? '· Groq: openai/gpt-oss-120b' : orM(bot2Model)));
+  if (channel === 'arbiter') return p2 === 'gigachat' ? giga() : (p2 === 'yandexgpt' ? ya('Lite') : (groqOk ? '· Groq: openai/gpt-oss-120b' : orM(bot2Model)));
   return '';
 }
 const errWithRetry = (title, msg) => `❌ <b>${title}:</b> ${escHtml(msg)}<br><button type="button" class="btn-pri" style="margin-top:6px;min-height:34px;padding:5px 10px;" onclick="retryLastAI()">↻ Повторить</button>`;
