@@ -696,7 +696,7 @@ async function autoFillDivOnly(ticker) {
 async function callArbiter(userPrompt) {
   const sys = 'Ты верховный арбитр инвестиционного комитета. Тебе дали запрос инвестора, план Стратега и критику Риск-менеджера. Правила: 1) Сравни вердикты по каждой бумаге и ЯВНО перечисли РАСХОЖДЕНИЯ — где Стратег и Критик противоречат друг другу. 2) По каждому расхождению вынеси вердикт: чья позиция лучше опирается на факты (цены, чистые дивиденды после 13% НДФЛ, статусы УТВЕРЖДЁН/ПРЕДП., стопы, лимит риска 1-2%, сигналы алгоритма) и почему. 3) Если оба правы лишь частично — предложи компромисс (частичная докупка, перенос стопа, ожидание). 4) В конце всегда давай блок «РЕШЕНИЕ»: по каждой бумаге одна строка — действие с конкретным уровнем цены. 5) Не придумывай данных, которых нет в сводке; если фактов не хватает — скажи об этом прямо. ЗАПРЕЩЕНО копировать формулировки Критика дословно: дай СВОЁ итоговое решение по каждой бумаге — действие (держать/продать/докупить), стоп, тейк, объём в шт. и % риска, с опорой на цифры портфеля.';
   if (cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat') {
-    return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat-2', sys, userPrompt, 0.3);
+    return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat', sys, userPrompt, 0.3);
   }
   if (cfg.ai2Provider === 'yandexgpt') {
     return await callGateway('yandexgpt', sys, userPrompt, 0.3);
@@ -1377,6 +1377,33 @@ function buildPortfolioContext() {
   ].filter(Boolean).join('\n');
 }
 
+function buildCriticContext() {
+  // Компактный контекст для Критика: ~2000 символов вместо 6000+
+  const lines = state.portfolio.map(a => {
+    const buy = Number(a.buyPrice) || 0, cur = Number(a.curPrice) || buy;
+    const pnlPct = buy > 0 ? (((cur - buy) / buy) * 100).toFixed(1) : '0';
+    const dv = a.div6m > 0 && a.divDate ? `див.${fmtNum(a.div6m)}₽/${a.divConfirmed ? 'утв' : 'предп'} ${a.divDate}` : 'див н/д';
+    return `${a.ticker}: ${a.qty}шт, ср ${buy}, тек ${cur} (${pnlPct}%), SL=${a.slPrice || 'нет'}, TP=${a.tpPrice || 'нет'}, ${dv}`;
+  });
+  const m = computeJournalMetrics(), A = analyzeBehavior(), beh = [];
+  if (A.expectancy) beh.push(`ожидание ${A.expectancy.pct >= 0 ? '+' : ''}${A.expectancy.pct}%`);
+  if (A.avgR !== null) beh.push(`ср. R ${A.avgR}`);
+  if (A.streak) beh.push(`объём после побед ${A.streak.avgA}% против ${A.streak.avgN}%`);
+  if (A.revenge && A.revenge.cases) beh.push(`«месть рынку»: ${A.revenge.bigger}/${A.revenge.cases}`);
+  const sig = (window._lastSignals || []).filter(x => x.entry && x.entry.price).slice(0, 3)
+    .map(x => `${x.ticker}: вход ${x.entry.price}, SL ${x.entry.sl}, TP ${x.entry.tp}${x.bt ? `, бэктест WR ${x.bt.winRate}%` : ''}`).join('; ');
+  const cal = (state.calendar || []).slice(0, 5).map(c => `${c.date}: ${c.text}${c.auto ? (c.confirmed ? ' [утв.]' : ' [предп.]') : ''}`).join('; ');
+  return [
+    `ПОРТФЕЛЬ:\n${lines.join('\n') || 'Пусто'}`,
+    `ЦЕЛЬ: +${state.strategy?.targetPct || 25}% за ${state.strategy?.months || 6} мес.`,
+    `Уровни ниже текущей цены продать нельзя — давай действие по рынку. По каждой бумаге в убытке: цифра убытка в ₽ и решение.`,
+    `ЖУРНАЛ: ${m.n} сд., P&L ${Math.round(m.totalPL)} ₽, WR ${m.winRate.toFixed(1)}%, PF ${m.profitFactor === Infinity ? '∞' : m.profitFactor.toFixed(2)}, MaxDD ${m.maxDDPct.toFixed(1)}%.`,
+    beh.length ? `ПОВЕДЕНИЕ ТРЕЙДЕРА: ${beh.join('; ')}.` : '',
+    sig ? `СИГНАЛЫ АЛГОРИТМА: ${sig}.` : '',
+    cal ? `СОБЫТИЯ: ${cal}.` : ''
+  ].filter(Boolean).join('\n');
+}
+
 function compressImageFile(file, maxW = 1280, quality = 0.8) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -1420,7 +1447,7 @@ async function callBot1(userPrompt, imageUrl = '', forceJson = false) {
   const sys = forceJson ? 'Верни только чистый JSON-массив без пояснений и markdown.' : 'Ты российский портфельный управляющий (MOEX). Правила ответа: 1) По КАЖДОЙ бумаге портфеля дай вердикт одной строкой: ДЕРЖАТЬ / ДОКУПАТЬ / РЕЗАТЬ + конкретный уровень цены в ₽ (для докупки или стопа) + обоснование в 1-2 строки. 2) Учитывай чистые дивиденды (после 13% НДФЛ), статусы УТВЕРЖДЁН/ПРЕДП., риск 1-2% на сделку и сигналы алгоритма. 3) В конце всегда давай блок «ТОП-3 ДЕЙСТВИЯ» — что сделать прямо сейчас, по пунктам. 4) Не пересказывай сводку портфеля обратно — только выводы и действия. 5) ЗАПРЕЩЕНО предлагать действия без уровня цены в ₽: фразы «мониторить», «наблюдать», «следить за рынком» без конкретной цифры считаются провалом ответа. Модель Ядро+Спутник, поведенческий профиль из журнала.';
   if (cfg.ai1Provider === 'gigachat') {
     if (imageUrl) throw new Error('GigaChat в режиме шлюза не принимает фото напрямую. Переключите Бота №1 на OpenRouter.');
-    return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat-2', sys, userPrompt, forceJson ? 0.1 : 0.4);
+    return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat', sys, userPrompt, forceJson ? 0.1 : 0.4);
   }
   if (cfg.ai1Provider === 'yandexgpt') {
     if (imageUrl) throw new Error('YandexGPT в режиме шлюза не принимает фото. Переключите Бота №1 на OpenRouter.');
@@ -1431,9 +1458,10 @@ async function callBot1(userPrompt, imageUrl = '', forceJson = false) {
 }
 
 async function callBot2Critic(userPrompt, imageUrl = '') {
+  if (typeof userPrompt === 'string' && userPrompt.length > 6000) userPrompt = userPrompt.slice(0, 6000) + '\n[Контекст сокращён для стабильности соединения]';
   const sys = 'Ты жёсткий независимый риск-менеджер. ЗАПРЕЩЕНО давать общие советы без цифр: фразы «диверсифицировать», «регулярно анализировать», «изучить информацию», «мониторить рынок» считаются провалом ответа. По КАЖДОЙ бумаге портфеля укажи: стоп-лосс в ₽, тейк-профит в ₽, долю позиции в % портфеля, риск по стопу в ₽ и в % депозита, пометку «в лимите 1-2%» или «НАРУШЕНИЕ лимита». Ищи перекосы, ловушки дивидендных гэпов (особенно у бумаг со статусом «ПРЕДП.») и опасные паттерны (кураж, месть рынку). Сигналы алгоритма сверяй со статистикой бэктеста. В конце всегда давай блок «ВЕРДИКТ КРИТИКА»: ровно 3 действия с конкретными ценами в ₽ — что сделать прямо сейчас.';
   if (cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat') {
-    return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat-3-Ultra', sys, userPrompt, 0.4);
+    return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat', sys, userPrompt, 0.4);
   }
   if (cfg.ai2Provider === 'yandexgpt') {
     return await callGateway('yandexgpt', sys, userPrompt, 0.4);
@@ -1505,9 +1533,10 @@ async function sendAIMessage(mode = 'dual', retryData = null) {
 
   try {
     const fullPrompt = `${buildPortfolioContext()}\n\nЗАПРОС:\n${userText || 'Проанализируй прикреплённое изображение.'}`;
+    const criticPrompt = `${buildCriticContext()}\n\nЗАПРОС:\n${userText || 'Найди главные риски перекоса, слабые стопы, дивидендные гэпы и опасные поведенческие паттерны.'}`;
     if (mode === 'critic') {
       const l2 = appendChatMsg('critic', '🔴 <b>Критик:</b> проверяю риски...');
-      try { const a2 = await callBot2Critic(fullPrompt, img); const h2 = `🔴 <b>Риск-менеджер:</b>\n${escHtml(a2)}<div class="msg-sig">${escHtml(aiSig('critic'))}</div>`; l2.innerHTML = h2; appendChatMsg('critic', h2, '', true); l2.remove(); }
+      try { const a2 = await callBot2Critic(criticPrompt, img); const h2 = `🔴 <b>Риск-менеджер:</b>\n${escHtml(a2)}<div class="msg-sig">${escHtml(aiSig('critic'))}</div>`; l2.innerHTML = h2; appendChatMsg('critic', h2, '', true); l2.remove(); }
       catch (e) { l2.innerHTML = errWithRetry('Ошибка Критика', e.message); }
       return;
     }
@@ -1518,11 +1547,11 @@ async function sendAIMessage(mode = 'dual', retryData = null) {
 
     let criticText = '';
     const l2 = appendChatMsg('critic', '🔴 <b>Критик:</b> ищу слабые места...');
-    try { criticText = await callBot2Critic(`${fullPrompt}\n\nПЛАН СТРАТЕГА:\n${plan1}`, img); const h2 = `🔴 <b>Риск-менеджер:</b>\n${escHtml(criticText)}<div class="msg-sig">${escHtml(aiSig('critic'))}</div>`; l2.innerHTML = h2; appendChatMsg('critic', h2, '', true); l2.remove(); }
+    try { criticText = await callBot2Critic(`${criticPrompt}\n\nПЛАН СТРАТЕГА (суть):\n${String(plan1).slice(0, 1500)}`, img); const h2 = `🔴 <b>Риск-менеджер:</b>\n${escHtml(criticText)}<div class="msg-sig">${escHtml(aiSig('critic'))}</div>`; l2.innerHTML = h2; appendChatMsg('critic', h2, '', true); l2.remove(); }
     catch (e) { l2.innerHTML = errWithRetry('Ошибка Критика', e.message); }
     if (criticText) {
       const l3 = appendChatMsg('arbiter', '⚖️ <b>Арбитр:</b> сверяю вердикты и выношу решение...');
-      try { const a3 = await callArbiter(`${fullPrompt}\n\nПЛАН СТРАТЕГА:\n${plan1}\n\nКРИТИКА РИСК-МЕНЕДЖЕРА:\n${criticText}`); const h3 = `⚖️ <b>Арбитр — РЕШЕНИЕ:</b>\n${escHtml(a3)}<div class="msg-sig">${escHtml(aiSig('arbiter'))}</div>`; l3.innerHTML = h3; appendChatMsg('arbiter', h3, '', true); l3.remove(); }
+      try { const a3 = await callArbiter(`${criticPrompt}\n\nПЛАН СТРАТЕГА:\n${String(plan1).slice(0, 1200)}\n\nКРИТИКА РИСК-МЕНЕДЖЕРА:\n${String(criticText).slice(0, 1200)}`); const h3 = `⚖️ <b>Арбитр — РЕШЕНИЕ:</b>\n${escHtml(a3)}<div class="msg-sig">${escHtml(aiSig('arbiter'))}</div>`; l3.innerHTML = h3; appendChatMsg('arbiter', h3, '', true); l3.remove(); }
       catch (e) { l3.innerHTML = errWithRetry('Ошибка Арбитра', e.message); }
     }
   } finally {
