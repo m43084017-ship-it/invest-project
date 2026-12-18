@@ -695,11 +695,8 @@ async function autoFillDivOnly(ticker) {
 
 async function callArbiter(userPrompt) {
   const sys = 'Ты верховный арбитр инвестиционного комитета. Тебе дали запрос инвестора, план Стратега и критику Риск-менеджера. Правила: 1) Сравни вердикты по каждой бумаге и ЯВНО перечисли РАСХОЖДЕНИЯ — где Стратег и Критик противоречат друг другу. 2) По каждому расхождению вынеси вердикт: чья позиция лучше опирается на факты (цены, чистые дивиденды после 13% НДФЛ, статусы УТВЕРЖДЁН/ПРЕДП., стопы, лимит риска 1-2%, сигналы алгоритма) и почему. 3) Если оба правы лишь частично — предложи компромисс (частичная докупка, перенос стопа, ожидание). 4) В конце всегда давай блок «РЕШЕНИЕ»: по каждой бумаге одна строка — действие с конкретным уровнем цены. 5) Не придумывай данных, которых нет в сводке; если фактов не хватает — скажи об этом прямо. ЗАПРЕЩЕНО копировать формулировки Критика дословно: дай СВОЁ итоговое решение по каждой бумаге — действие (держать/продать/докупить), стоп, тейк, объём в шт. и % риска, с опорой на цифры портфеля.';
-  if (cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat' && !cfg.ai2Key) {
+  if (cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat') {
     return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat-2', sys, userPrompt, 0.3);
-  }
-  if (cfg.ai2Provider === 'gigachat' && (cfg.gigaProxy || '').trim()) {
-    return await callGateway('gigachat', sys, userPrompt, 0.3);
   }
   if (cfg.ai2Provider === 'yandexgpt') {
     return await callGateway('yandexgpt', sys, userPrompt, 0.3);
@@ -1435,11 +1432,8 @@ async function callBot1(userPrompt, imageUrl = '', forceJson = false) {
 
 async function callBot2Critic(userPrompt, imageUrl = '') {
   const sys = 'Ты жёсткий независимый риск-менеджер. ЗАПРЕЩЕНО давать общие советы без цифр: фразы «диверсифицировать», «регулярно анализировать», «изучить информацию», «мониторить рынок» считаются провалом ответа. По КАЖДОЙ бумаге портфеля укажи: стоп-лосс в ₽, тейк-профит в ₽, долю позиции в % портфеля, риск по стопу в ₽ и в % депозита, пометку «в лимите 1-2%» или «НАРУШЕНИЕ лимита». Ищи перекосы, ловушки дивидендных гэпов (особенно у бумаг со статусом «ПРЕДП.») и опасные паттерны (кураж, месть рынку). Сигналы алгоритма сверяй со статистикой бэктеста. В конце всегда давай блок «ВЕРДИКТ КРИТИКА»: ровно 3 действия с конкретными ценами в ₽ — что сделать прямо сейчас.';
-  if (cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat' && !cfg.ai2Key) {
+  if (cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat') {
     return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat-3-Ultra', sys, userPrompt, 0.4);
-  }
-  if (cfg.ai2Provider === 'gigachat' && (cfg.gigaProxy || '').trim()) {
-    return await callGateway('gigachat', sys, userPrompt, 0.4);
   }
   if (cfg.ai2Provider === 'yandexgpt') {
     return await callGateway('yandexgpt', sys, userPrompt, 0.4);
@@ -1485,15 +1479,14 @@ function renderSavedChat() {
 
 function aiSig(channel) {
   const p1 = cfg.ai1Provider, p2 = cfg.ai2Provider;
-  const viaBot1 = (p1 === 'gigachat' || p1 === 'yandexgpt') && (p2 === 'gigachat' || p2 === 'yandexgpt') && !cfg.ai2Key;
   const groqOk = p2 === 'groq' && /^gsk_/.test(cfg.ai2Key || '');
   const giga = name => `· GigaChat ${name} через шлюз (хост — Yandex Cloud)`;
   const ya = name => `· YandexGPT ${name} через шлюз (хост — Yandex Cloud)`;
   const orM = m => `· OpenRouter: ${m}`;
   const bot2Model = (cfg.ai2Model || '').trim() || 'meta-llama/llama-3.3-70b-instruct:free';
   if (channel === 'bot1') return p1 === 'gigachat' ? giga('2') : (p1 === 'yandexgpt' ? ya('Lite') : orM((cfg.ai1Model || '').trim() || 'google/gemma-3-27b-it:free'));
-  if (channel === 'critic') return viaBot1 ? (p1 === 'yandexgpt' ? ya('Lite') : giga('3-Ultra')) : (p2 === 'yandexgpt' ? ya('Lite') : (p2 === 'gigachat' ? giga('3-Ultra') : (groqOk ? '· Groq: openai/gpt-oss-120b' : orM(bot2Model))));
-  if (channel === 'arbiter') return viaBot1 ? (p1 === 'yandexgpt' ? ya('Lite') : giga('2')) : (p2 === 'yandexgpt' ? ya('Lite') : (p2 === 'gigachat' ? giga('2') : (groqOk ? '· Groq: openai/gpt-oss-120b' : orM(bot2Model))));
+  if (channel === 'critic') return p2 === 'gigachat' ? giga('3-Ultra') : (p2 === 'yandexgpt' ? ya('Lite') : (groqOk ? '· Groq: openai/gpt-oss-120b' : orM(bot2Model)));
+  if (channel === 'arbiter') return p2 === 'gigachat' ? giga('2') : (p2 === 'yandexgpt' ? ya('Lite') : (groqOk ? '· Groq: openai/gpt-oss-120b' : orM(bot2Model)));
   return '';
 }
 const errWithRetry = (title, msg) => `❌ <b>${title}:</b> ${escHtml(msg)}<br><button type="button" class="btn-pri" style="margin-top:6px;min-height:34px;padding:5px 10px;" onclick="retryLastAI()">↻ Повторить</button>`;
@@ -1655,7 +1648,7 @@ function saveOfflineFile() {
     .replace(/\/\*CFG_START\*\/[\s\S]*?\/\*CFG_END\*\//, `/*CFG_START*/${JSON.stringify(exportCfg)}/*CFG_END*/`);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html;charset=utf-8;' }));
-  a.download = stripData ? 'Invest_Unified_Template.html' : 'Invest_Unified_v3_4.html';
+  a.download = stripData ? 'Invest_Unified_Template.html' : 'Invest_Unified_v3_5.html';
   a.click(); URL.revokeObjectURL(a.href); closeModal('save-modal'); toast('Файл сохранён');
 }
 
