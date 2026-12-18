@@ -3,6 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Инвест-Терминал v3.4 Unified</title>
+<link rel="icon" href="data:,">
 <style>
   :root {
     --bg: #f1f5f9; --card: #ffffff; --inp: #f8fafc; --bdr: #cbd5e1;
@@ -75,6 +76,7 @@
   .msg.user { background: var(--v1); color: #fff; align-self: flex-end; max-width: 85%; }
   .msg.strategist { background: var(--card); border: 1px solid var(--ai1); }
   .msg.critic { background: var(--card); border: 1px solid var(--ai2); }
+  .msg.arbiter { background: var(--card); border: 1px solid var(--wrn); }
   .preview-thumb { max-width: 160px; max-height: 120px; border-radius: 6px; margin-top: 6px; display: block; border: 1px solid var(--bdr); }
   .chat-input-row { display: flex; gap: 6px; align-items: stretch; }
   .chip { padding: 5px 10px; border-radius: 14px; border: 1px solid var(--bdr); background: var(--inp); font-size: 12px; font-weight: 700; cursor: pointer; display: inline-block; margin: 2px; user-select: none; }
@@ -251,7 +253,7 @@
 
     <div class="card">
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-        <button type="button" class="btn-ai" style="flex:1;" onclick="quickPrompt('Проведи полный разбор портфеля по модели Ядро+Спутник, проверь дивиденды на 6 мес. с учётом статуса утверждения, оцени сигналы алгоритма и дай рекомендации с учётом моего поведенческого профиля из журнала сделок.')">⚔️ Разбор 2 ИИ</button>
+        <button type="button" class="btn-ai" style="flex:1;" onclick="quickPrompt('Проведи полный разбор портфеля по модели Ядро+Спутник, проверь дивиденды на 6 мес. с учётом статуса утверждения, оцени сигналы алгоритма и дай рекомендации с учётом моего поведенческого профиля из журнала сделок.')">⚔️ Разбор 3 ИИ</button>
         <button type="button" class="btn-crit" style="flex:1;" onclick="quickPrompt('Найди главные риски перекоса, слабые стопы, дивидендные гэпы и опасные поведенческие паттерны в портфеле и журнале.', 'critic')">🛡️ Критик</button>
       </div>
       <div class="ai-chat" id="ai-chat"></div>
@@ -273,7 +275,7 @@
   <button type="button" class="nav-btn" data-pane="pane-portfolio" onclick="switchPane(this)">💼<span>Портфель</span></button>
   <button type="button" class="nav-btn" data-pane="pane-calendar" onclick="switchPane(this)">📅<span>Календарь</span></button>
   <button type="button" class="nav-btn" data-pane="pane-journal" onclick="switchPane(this)">📒<span>Журнал</span></button>
-  <button type="button" class="nav-btn active" data-pane="pane-ai" onclick="switchPane(this)">🧠<span>ИИ (2 бота)</span></button>
+  <button type="button" class="nav-btn active" data-pane="pane-ai" onclick="switchPane(this)">🧠<span>ИИ (3 бота)</span></button>
 </nav>
 
 <div class="modal-bg" id="asset-modal">
@@ -282,7 +284,7 @@
     <input type="hidden" id="edit-ticker" value="">
     <div class="fld" style="position:relative;">
       <label>Тикер или название (поиск по MOEX — «сбербанк», «ОФЗ», «LKOH»)</label>
-      <input id="a-ticker" placeholder="SBER" style="text-transform:uppercase;" oninput="onTickerSearch(this.value)" onblur="setTimeout(()=&gt;hideSuggest(),200)" autocomplete="off">
+      <input id="a-ticker" placeholder="SBER" style="text-transform:uppercase;" oninput="onTickerSearch(this.value)" onblur="setTimeout(function(){maybeAutoFillTicker();hideSuggest();},200)" autocomplete="off">
       <div class="suggest" id="sec-suggest"></div>
     </div>
     <div class="grid-2">
@@ -294,7 +296,7 @@
       <div class="fld"><label>Цена покупки (₽) *</label><input type="number" id="a-buy" step="any"></div>
     </div>
     <div class="grid-2">
-      <div class="fld"><label>Див./купон за 6м (₽/шт)</label><input type="number" id="a-div" step="any" placeholder="0"></div>
+      <div class="fld"><label>Див./купон за 6м (₽/шт)</label><input type="number" id="a-div" step="any" placeholder="0"><div id="a-div-status" style="font-size:11px;color:var(--mut);margin-top:2px;min-height:14px;"></div></div>
       <div class="fld"><label>Цель роста за 6м (%)</label><input type="number" id="a-target" step="any" placeholder="15"></div>
     </div>
     <div class="grid-2">
@@ -654,8 +656,37 @@ function pickSuggest(ticker, name, type) {
   Promise.all([fetchMoexQuote({ ticker, type }), fetchMoexDividendInfo(ticker, type)]).then(([p, divInfo]) => {
     if (p > 0 && !$('a-buy').value) $('a-buy').value = p;
     if (divInfo?.amount > 0 && !$('a-div').value) $('a-div').value = divInfo.amount;
+    const st = $('a-div-status');
+    if (st) st.innerHTML = divInfo?.amount > 0 ? `${divInfo.confirmed ? '✅ Утв. MOEX' : '⏳ Предп. (оценка)'}: ${fmtNum(divInfo.amount)} ₽ на ${divInfo.date}` : 'ℹ️ MOEX не знает выплат по этой бумаге — впиши вручную';
     if (p > 0) toast(`${ticker}: цена ${fmtNum(p)} ₽${divInfo?.amount > 0 ? ` • див. ${fmtNum(divInfo.amount)} ₽` : ''}`);
   });
+}
+
+async function maybeAutoFillTicker() {
+  const t = ($('a-ticker').value || '').trim().toUpperCase();
+  if (!t || !/^[A-Z0-9-]{3,}$/.test(t) || $('a-name').value) return;
+  try {
+    const type = $('a-type').value || 'stock';
+    const [p, divInfo] = await Promise.all([fetchMoexQuote({ ticker: t, type }), fetchMoexDividendInfo(t, type)]);
+    if (p > 0 && !$('a-buy').value) $('a-buy').value = p;
+    if (!$('a-name').value) $('a-name').value = t;
+    if (divInfo?.amount > 0 && !$('a-div').value) $('a-div').value = divInfo.amount;
+    const st = $('a-div-status');
+    if (st) st.innerHTML = divInfo?.amount > 0 ? `${divInfo.confirmed ? '✅ Утв. MOEX' : '⏳ Предп. (оценка)'}: ${fmtNum(divInfo.amount)} ₽ на ${divInfo.date}` : 'ℹ️ Выплат не найдено — впиши дивиденд вручную';
+  } catch (e) {}
+}
+
+async function callArbiter(userPrompt) {
+  const sys = 'Ты верховный арбитр инвестиционного комитета. Тебе дали запрос инвестора, план Стратега и критику Риск-менеджера. Правила: 1) Сравни вердикты по каждой бумаге и ЯВНО перечисли РАСХОЖДЕНИЯ — где Стратег и Критик противоречат друг другу. 2) По каждому расхождению вынеси вердикт: чья позиция лучше опирается на факты (цены, чистые дивиденды после 13% НДФЛ, статусы УТВЕРЖДЁН/ПРЕДП., стопы, лимит риска 1-2%, сигналы алгоритма) и почему. 3) Если оба правы лишь частично — предложи компромисс (частичная докупка, перенос стопа, ожидание). 4) В конце всегда давай блок «РЕШЕНИЕ»: по каждой бумаге одна строка — действие с конкретным уровнем цены. 5) Не придумывай данных, которых нет в сводке; если фактов не хватает — скажи об этом прямо.';
+  if (cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat' && !cfg.ai2Key) {
+    return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat-2', sys, userPrompt, 0.3);
+  }
+  if (cfg.ai2Provider === 'groq' && /^gsk_/.test(cfg.ai2Key || '')) {
+    return await callOpenAIStyle('https://api.groq.com/openai/v1/chat/completions', cfg.ai2Key, 'openai/gpt-oss-120b', sys, userPrompt, 0.3);
+  }
+  const orKey = /^sk-or-/.test(cfg.ai2Key || '') ? cfg.ai2Key : (/^sk-or-/.test(cfg.ai1Key || '') ? cfg.ai1Key : '');
+  if (!orKey) throw new Error('Для Арбитра нужен ключ OpenRouter (sk-or-v1-...) или режим «через Бота №1» в настройках ИИ.');
+  return await callOpenAIStyle('https://openrouter.ai/api/v1/chat/completions', orKey, ((cfg.ai2Model || '').trim() || 'meta-llama/llama-3.3-70b-instruct:free'), sys, userPrompt, 0.3, { 'HTTP-Referer': location.href || 'https://invest.local', 'X-Title': 'Invest v3.4' });
 }
 
 function openAddAsset() {
@@ -663,6 +694,7 @@ function openAddAsset() {
   $('edit-ticker').value = '';
   $('asset-modal-title').textContent = '➕ Добавить бумагу';
   ['a-ticker', 'a-name', 'a-qty', 'a-buy', 'a-div', 'a-target', 'a-sl', 'a-tp'].forEach(id => $(id).value = '');
+  const st = $('a-div-status'); if (st) st.innerHTML = '';
   $('a-type').value = 'stock';
   $('btn-del-asset').style.display = 'none';
   $('btn-close-to-journal').style.display = 'none';
@@ -1391,7 +1423,7 @@ function appendChatMsg(role, htmlText, imgUrl = '', persist = false) {
 function renderSavedChat() {
   const chat = $('ai-chat');
   if (!Array.isArray(state.chatHistory) || !state.chatHistory.length) {
-    chat.innerHTML = '<div class="msg strategist">👋 Готов к работе! Вижу ваш портфель MOEX, дивиденды со статусами, журнал сделок и сигналы алгоритма. Нажмите <b>«⚔️ Разбор 2 ИИ»</b>.</div>';
+    chat.innerHTML = '<div class="msg strategist">👋 Готов к работе! Вижу ваш портфель MOEX, дивиденды со статусами, журнал сделок и сигналы алгоритма. Нажмите <b>«⚔️ Разбор 3 ИИ»</b>.</div>';
     return;
   }
   chat.innerHTML = '';
@@ -1430,9 +1462,15 @@ async function sendAIMessage(mode = 'dual', retryData = null) {
     try { plan1 = await callBot1(fullPrompt, img, false); const h1 = `🟢 <b>Стратег:</b>\n${escHtml(plan1)}`; l1.innerHTML = h1; appendChatMsg('strategist', h1, '', true); l1.remove(); }
     catch (e) { l1.innerHTML = errWithRetry('Ошибка Бота №1', e.message); return; }
 
+    let criticText = '';
     const l2 = appendChatMsg('critic', '🔴 <b>Критик:</b> ищу слабые места...');
-    try { const a2 = await callBot2Critic(`${fullPrompt}\n\nПЛАН СТРАТЕГА:\n${plan1}`, img); const h2 = `🔴 <b>Риск-менеджер:</b>\n${escHtml(a2)}`; l2.innerHTML = h2; appendChatMsg('critic', h2, '', true); l2.remove(); }
+    try { criticText = await callBot2Critic(`${fullPrompt}\n\nПЛАН СТРАТЕГА:\n${plan1}`, img); const h2 = `🔴 <b>Риск-менеджер:</b>\n${escHtml(criticText)}`; l2.innerHTML = h2; appendChatMsg('critic', h2, '', true); l2.remove(); }
     catch (e) { l2.innerHTML = errWithRetry('Ошибка Критика', e.message); }
+    if (criticText) {
+      const l3 = appendChatMsg('arbiter', '⚖️ <b>Арбитр:</b> сверяю вердикты и выношу решение...');
+      try { const a3 = await callArbiter(`${fullPrompt}\n\nПЛАН СТРАТЕГА:\n${plan1}\n\nКРИТИКА РИСК-МЕНЕДЖЕРА:\n${criticText}`); const h3 = `⚖️ <b>Арбитр — РЕШЕНИЕ:</b>\n${escHtml(a3)}`; l3.innerHTML = h3; appendChatMsg('arbiter', h3, '', true); l3.remove(); }
+      catch (e) { l3.innerHTML = errWithRetry('Ошибка Арбитра', e.message); }
+    }
   } finally {
     isAISending = false;
     if (sendBtn) { sendBtn.disabled = false; sendBtn.style.opacity = ''; }
