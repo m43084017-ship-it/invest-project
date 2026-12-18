@@ -2,7 +2,7 @@
 <html lang="ru"><head><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Инвест-Терминал v3.4 Unified</title>
+<title>Инвест-Терминал v3.5 Unified</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><text y=%27.9em%27 font-size=%2790%27>📈</text></svg>">
 <style>
   :root {
@@ -111,7 +111,7 @@
 <body class="dark">
 
 <header>
-  <div class="brand"><span class="dot live" id="moex-dot"></span> Инвест v3.4</div>
+  <div class="brand"><span class="dot live" id="moex-dot"></span> Инвест v3.5</div>
   <div class="hdr-btns">
     <button type="button" class="btn-hdr" id="btn-cloud-hdr" onclick="openModal('cloud-modal')">☁️ База</button>
     <button type="button" class="btn-hdr ai" id="btn-ai-hdr" onclick="openModal('ai-modal')">🤖 ИИ (1/2)</button>
@@ -377,7 +377,7 @@
       <select id="cfg-ai2-prov">
         <option value="openrouter">🌐 OpenRouter Free</option>
         <option value="groq">⚡ GroqCloud Free (gsk_...)</option>
-        <option value="gigachat">🇷🇺 GigaChat (через Бота №1)</option>
+        <option value="gigachat">🇷🇺 GigaChat (через шлюз Yandex Cloud)</option>
         <option value="yandexgpt">🟡 YandexGPT (через шлюз Yandex Cloud)</option>
       </select>
     </div>
@@ -698,6 +698,9 @@ async function callArbiter(userPrompt) {
   if (cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat' && !cfg.ai2Key) {
     return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat-2', sys, userPrompt, 0.3);
   }
+  if (cfg.ai2Provider === 'gigachat' && (cfg.gigaProxy || '').trim()) {
+    return await callGateway('gigachat', sys, userPrompt, 0.3);
+  }
   if (cfg.ai2Provider === 'yandexgpt') {
     return await callGateway('yandexgpt', sys, userPrompt, 0.3);
   }
@@ -706,7 +709,7 @@ async function callArbiter(userPrompt) {
   }
   const orKey = /^sk-or-/.test(cfg.ai2Key || '') ? cfg.ai2Key : (/^sk-or-/.test(cfg.ai1Key || '') ? cfg.ai1Key : '');
   if (!orKey) throw new Error('Для Арбитра нужен ключ OpenRouter (sk-or-v1-...) или режим «через Бота №1» в настройках ИИ.');
-  return await callOpenAIStyle('https://openrouter.ai/api/v1/chat/completions', orKey, ((cfg.ai2Model || '').trim() || 'meta-llama/llama-3.3-70b-instruct:free'), sys, userPrompt, 0.3, { 'HTTP-Referer': location.href || 'https://invest.local', 'X-Title': 'Invest v3.4' });
+  return await callOpenAIStyle('https://openrouter.ai/api/v1/chat/completions', orKey, ((cfg.ai2Model || '').trim() || 'meta-llama/llama-3.3-70b-instruct:free'), sys, userPrompt, 0.3, { 'HTTP-Referer': location.href || 'https://invest.local', 'X-Title': 'Invest v3.5' });
 }
 
 function openAddAsset() {
@@ -1427,13 +1430,16 @@ async function callBot1(userPrompt, imageUrl = '', forceJson = false) {
     return await callGateway('yandexgpt', sys, userPrompt, forceJson ? 0.1 : 0.4);
   }
   const content = imageUrl ? [{ type: 'text', text: userPrompt }, { type: 'image_url', image_url: { url: imageUrl } }] : userPrompt;
-  return await callOpenAIStyle('https://openrouter.ai/api/v1/chat/completions', cfg.ai1Key, (cfg.ai1Model || '').trim() || 'google/gemma-3-27b-it:free', sys, content, forceJson ? 0.1 : 0.4, { 'HTTP-Referer': location.href || 'https://invest.local', 'X-Title': 'Invest v3.4' });
+  return await callOpenAIStyle('https://openrouter.ai/api/v1/chat/completions', cfg.ai1Key, (cfg.ai1Model || '').trim() || 'google/gemma-3-27b-it:free', sys, content, forceJson ? 0.1 : 0.4, { 'HTTP-Referer': location.href || 'https://invest.local', 'X-Title': 'Invest v3.5' });
 }
 
 async function callBot2Critic(userPrompt, imageUrl = '') {
   const sys = 'Ты жёсткий независимый риск-менеджер. ЗАПРЕЩЕНО давать общие советы без цифр: фразы «диверсифицировать», «регулярно анализировать», «изучить информацию», «мониторить рынок» считаются провалом ответа. По КАЖДОЙ бумаге портфеля укажи: стоп-лосс в ₽, тейк-профит в ₽, долю позиции в % портфеля, риск по стопу в ₽ и в % депозита, пометку «в лимите 1-2%» или «НАРУШЕНИЕ лимита». Ищи перекосы, ловушки дивидендных гэпов (особенно у бумаг со статусом «ПРЕДП.») и опасные паттерны (кураж, месть рынку). Сигналы алгоритма сверяй со статистикой бэктеста. В конце всегда давай блок «ВЕРДИКТ КРИТИКА»: ровно 3 действия с конкретными ценами в ₽ — что сделать прямо сейчас.';
   if (cfg.ai1Provider === 'gigachat' && cfg.ai2Provider === 'gigachat' && !cfg.ai2Key) {
     return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat-3-Ultra', sys, userPrompt, 0.4);
+  }
+  if (cfg.ai2Provider === 'gigachat' && (cfg.gigaProxy || '').trim()) {
+    return await callGateway('gigachat', sys, userPrompt, 0.4);
   }
   if (cfg.ai2Provider === 'yandexgpt') {
     return await callGateway('yandexgpt', sys, userPrompt, 0.4);
@@ -1445,7 +1451,7 @@ async function callBot2Critic(userPrompt, imageUrl = '') {
   if (!orKey) throw new Error('Для Критика нужен ключ OpenRouter (sk-or-v1-...) в настройках «🤖 ИИ».');
   const content = imageUrl ? [{ type: 'text', text: userPrompt }, { type: 'image_url', image_url: { url: imageUrl } }] : userPrompt;
   const model = imageUrl ? ((cfg.ai1Model || '').trim() || 'google/gemma-3-27b-it:free') : ((cfg.ai2Model || '').trim() || 'meta-llama/llama-3.3-70b-instruct:free');
-  return await callOpenAIStyle('https://openrouter.ai/api/v1/chat/completions', orKey, model, sys, content, 0.4, { 'HTTP-Referer': location.href || 'https://invest.local', 'X-Title': 'Invest v3.4' });
+  return await callOpenAIStyle('https://openrouter.ai/api/v1/chat/completions', orKey, model, sys, content, 0.4, { 'HTTP-Referer': location.href || 'https://invest.local', 'X-Title': 'Invest v3.5' });
 }
 
 function appendChatMsg(role, htmlText, imgUrl = '', persist = false) {
@@ -1486,8 +1492,8 @@ function aiSig(channel) {
   const orM = m => `· OpenRouter: ${m}`;
   const bot2Model = (cfg.ai2Model || '').trim() || 'meta-llama/llama-3.3-70b-instruct:free';
   if (channel === 'bot1') return p1 === 'gigachat' ? giga('2') : (p1 === 'yandexgpt' ? ya('Lite') : orM((cfg.ai1Model || '').trim() || 'google/gemma-3-27b-it:free'));
-  if (channel === 'critic') return viaBot1 ? (p1 === 'yandexgpt' ? ya('Lite') : giga('3-Ultra')) : (p2 === 'yandexgpt' ? ya('Lite') : (groqOk ? '· Groq: openai/gpt-oss-120b' : orM(bot2Model)));
-  if (channel === 'arbiter') return viaBot1 ? (p1 === 'yandexgpt' ? ya('Lite') : giga('2')) : (p2 === 'yandexgpt' ? ya('Lite') : (groqOk ? '· Groq: openai/gpt-oss-120b' : orM(bot2Model)));
+  if (channel === 'critic') return viaBot1 ? (p1 === 'yandexgpt' ? ya('Lite') : giga('3-Ultra')) : (p2 === 'yandexgpt' ? ya('Lite') : (p2 === 'gigachat' ? giga('3-Ultra') : (groqOk ? '· Groq: openai/gpt-oss-120b' : orM(bot2Model))));
+  if (channel === 'arbiter') return viaBot1 ? (p1 === 'yandexgpt' ? ya('Lite') : giga('2')) : (p2 === 'yandexgpt' ? ya('Lite') : (p2 === 'gigachat' ? giga('2') : (groqOk ? '· Groq: openai/gpt-oss-120b' : orM(bot2Model))));
   return '';
 }
 const errWithRetry = (title, msg) => `❌ <b>${title}:</b> ${escHtml(msg)}<br><button type="button" class="btn-pri" style="margin-top:6px;min-height:34px;padding:5px 10px;" onclick="retryLastAI()">↻ Повторить</button>`;
