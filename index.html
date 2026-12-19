@@ -165,7 +165,7 @@
 
     <div class="card">
       <div class="sec-hdr"><span class="sec-title">📰 Топ-3 важных новостей (РБК + MOEX)</span></div>
-      <div id="news-list"><div class="news-item" style="border-left:3px solid var(--wrn);">ℹ️ По тикерам тихо — топ-3 новостей рынка:</div><div class="news-item "><small style="color:var(--mut);">2026-12-14 18:39 • MOEX</small><a href="https://www.moex.com/n107038" target="_blank" rel="noopener">14.12.2026, 18-39 (мск) изменены значения верхней границы ценового коридора и диапазона оценки рыночных рисков ценной бумаги SU26231RMFS9 (ОФЗ 26231).</a></div><div class="news-item "><small style="color:var(--mut);">2026-12-14 18:25 • MOEX</small><a href="https://www.moex.com/n107035" target="_blank" rel="noopener">14.12.2026, 18-25 (мск) изменены значения верхней границы ценового коридора и диапазона оценки рыночных рисков ценной бумаги SU26231RMFS9 (ОФЗ 26231).</a></div></div>
+      <div id="news-list"><div class="news-item">⏳ Загружаю свежие новости (РБК + MOEX)…</div></div></div>
     </div>
   </div>
 
@@ -363,9 +363,8 @@
     <h3>🤖 Настройка ИИ-аналитиков</h3>
     <div class="fld"><label>Провайдер Бота №1 (Стратег + Фото)</label>
       <select id="cfg-ai1-prov" onchange="document.getElementById('giga-box').style.display=(this.value==='gigachat'||this.value==='yandexgpt')?'block':'none'">
-        <option value="openrouter">🌐 OpenRouter Free (Без VPN + Фото 📷)</option>
-        <option value="gigachat">🇷🇺 GigaChat API (через шлюз Yandex Cloud)</option>
         <option value="yandexgpt">🟡 YandexGPT (через шлюз Yandex Cloud)</option>
+        <option value="gigachat">🇷🇺 GigaChat (через шлюз Yandex Cloud)</option>
       </select>
     </div>
     <div class="fld"><label>API-ключ Бота №1 (sk-or-v1-... или GigaChat Key)</label><input type="password" id="cfg-ai1-key" placeholder="sk-or-v1-..."></div>
@@ -375,10 +374,8 @@
     </div>
     <div class="fld"><label>Провайдер Бота №2 (Жёсткий критик)</label>
       <select id="cfg-ai2-prov">
-        <option value="openrouter">🌐 OpenRouter Free</option>
-        <option value="groq">⚡ GroqCloud Free (gsk_...)</option>
-        <option value="gigachat">🇷🇺 GigaChat (через шлюз Yandex Cloud)</option>
         <option value="yandexgpt">🟡 YandexGPT (через шлюз Yandex Cloud)</option>
+        <option value="gigachat">🇷🇺 GigaChat (через шлюз Yandex Cloud)</option>
       </select>
     </div>
     <div class="fld"><label>ID модели Бота №2</label><input id="cfg-ai2-model" placeholder="meta-llama/llama-3.3-70b-instruct:free"></div>
@@ -428,9 +425,9 @@
 <div class="toast" id="toast" style="display: none;">Настройки ИИ сохранены</div>
 
 <script>
-let state = /*STATE_START*/{"portfolio":[{"ticker":"SBER","name":"Сбербанк","type":"stock","qty":20,"buyPrice":283,"curPrice":276.34,"div6m":0,"divDate":"","divConfirmed":false,"targetPct":0,"slPrice":0,"tpPrice":0},{"ticker":"X5","name":"КЦ ИКС 5","type":"stock","qty":1,"buyPrice":2001,"curPrice":2002.5,"div6m":0,"divDate":"","divConfirmed":false,"targetPct":0,"slPrice":0,"tpPrice":0},{"ticker":"TATNP","name":"Татнфт 3ап","type":"stock","qty":10,"buyPrice":561,"curPrice":526,"div6m":0,"divDate":"","divConfirmed":false,"targetPct":0,"slPrice":0,"tpPrice":0}],"calendar":[],"deals":[],"journalCapital":100000,"news":[{"title":"14.12.2026, 18-39 (мск) изменены значения верхней границы ценового коридора и диапазона оценки рыночных рисков ценной бумаги SU26231RMFS9 (ОФЗ 26231).","link":"https://www.moex.com/n107038","date":"2026-12-14 18:39","source":"MOEX","alert":false},{"title":"14.12.2026, 18-25 (мск) изменены значения верхней границы ценового коридора и диапазона оценки рыночных рисков ценной бумаги SU26231RMFS9 (ОФЗ 26231).","link":"https://www.moex.com/n107035","date":"2026-12-14 18:25","source":"MOEX","alert":false}],"newsMatched":false,"chatHistory":[{"role":"user","htmlText":"Проведи полный разбор портфеля по модели Ядро+Спутник, проверь дивиденды на 6 мес. с учётом статуса утверждения, оцени сигналы алгоритма и дай рекомендации с учётом моего поведенческого профиля из журнала сделок.","imgUrl":""},{"role":"user","htmlText":"привет","imgUrl":""},{"role":"user","htmlText":"привет","imgUrl":""}],"lastAIRequest":{"mode":"dual","text":"привет","img":""},"strategy":{"targetPct":25,"months":6,"aspects":["Дивиденды и НДФЛ","Ядро + Спутник","Поведение из журнала"]},"lastQuoteTs":1797347428764,"lastUpdateTs":1797248484910}/*STATE_END*/;
+let state = /*STATE_START*/{"portfolio":[{"ticker":"SBER","name":"Сбербанк","type":"stock","qty":20,"buyPrice":283,"curPrice":276.34,"div6m":0,"divDate":"","divConfirmed":false,"targetPct":0,"slPrice":0,"tpPrice":0},{"ticker":"X5","name":"КЦ ИКС 5","type":"stock","qty":1,"buyPrice":2001,"curPrice":2002.5,"div6m":0,"divDate":"","divConfirmed":false,"targetPct":0,"slPrice":0,"tpPrice":0},{"ticker":"TATNP","name":"Татнфт 3ап","type":"stock","qty":10,"buyPrice":561,"curPrice":526,"div6m":0,"divDate":"","divConfirmed":false,"targetPct":0,"slPrice":0,"tpPrice":0}],"calendar":[],"deals":[],"journalCapital":100000,"news":[],"newsMatched":false,"chatHistory":[{"role":"user","htmlText":"Проведи полный разбор портфеля по модели Ядро+Спутник, проверь дивиденды на 6 мес. с учётом статуса утверждения, оцени сигналы алгоритма и дай рекомендации с учётом моего поведенческого профиля из журнала сделок.","imgUrl":""},{"role":"user","htmlText":"привет","imgUrl":""},{"role":"user","htmlText":"привет","imgUrl":""}],"lastAIRequest":{"mode":"dual","text":"привет","img":""},"strategy":{"targetPct":25,"months":6,"aspects":["Дивиденды и НДФЛ","Ядро + Спутник","Поведение из журнала"]},"lastQuoteTs":1797347428764,"lastUpdateTs":1797248484910}/*STATE_END*/;
 
-let cfg = /*CFG_START*/{"ai1Provider":"gigachat","ai1Key":"","ai1Model":"google/gemma-3-27b-it:free","gigaProxy":"https://functions.yandexcloud.net/d4e9n02qinnc2tkk64jv","ai2Provider":"openrouter","ai2Key":"","ai2Model":"meta-llama/llama-3.3-70b-instruct:free","cloudUrl":"","pin":"default","tgToken":"","tgChat":"","tgAlert":3}/*CFG_END*/;
+let cfg = /*CFG_START*/{"ai1Provider":"yandexgpt","ai1Key":"","ai1Model":"google/gemma-3-27b-it:free","gigaProxy":"https://functions.yandexcloud.net/d4e9n02qinnc2tkk64jv","ai2Provider":"yandexgpt","ai2Key":"","ai2Model":"meta-llama/llama-3.3-70b-instruct:free","cloudUrl":"","pin":"default","tgToken":"","tgChat":"","tgAlert":3}/*CFG_END*/;
 
 const LS_STATE = 'invest_unified_state_v4';
 const LS_CFG = 'invest_unified_cfg_v4';
@@ -482,6 +479,8 @@ try {
   }
   if (localStorage.getItem('invest_theme') === 'dark') document.body.classList.add('dark');
 } catch (e) {}
+if (!['gigachat','yandexgpt'].includes(cfg.ai1Provider)) cfg.ai1Provider = 'yandexgpt';
+if (!['gigachat','yandexgpt'].includes(cfg.ai2Provider)) cfg.ai2Provider = 'yandexgpt';
 if (state.portfolio.length) state.portfolio = state.portfolio.map(migrateAsset).filter(Boolean);
 
 const $ = id => document.getElementById(id);
@@ -538,7 +537,7 @@ function syncInputsFromState() {
   $('st-months').value = state.strategy?.months || 6;
   $('strat-summary').textContent = `Рост +${state.strategy?.targetPct || 25}% / ${state.strategy?.months || 6} мес.`;
   document.querySelectorAll('#aspect-chips .chip').forEach(c => c.classList.toggle('active', state.strategy.aspects.includes(c.textContent.trim())));
-  const a1 = cfg.ai1Key ? 1 : 0, a2 = (cfg.ai2Key || /^sk-or-/.test(cfg.ai1Key || '')) ? 1 : 0;
+  const a1 = (cfg.ai1Key || cfg.ai1Provider === 'gigachat' || cfg.ai1Provider === 'yandexgpt') ? 1 : 0, a2 = (cfg.ai2Key || cfg.ai2Provider === 'gigachat' || cfg.ai2Provider === 'yandexgpt') ? 1 : 0;
   $('btn-ai-hdr').textContent = `🤖 ИИ (${a1 + a2}/2)`;
   const clBtn = $('btn-cloud-hdr');
   clBtn.classList.toggle('ok', Boolean(cfg.cloudUrl));
@@ -921,7 +920,7 @@ async function fetchMoexDividendInfo(ticker, type) {
 
 async function refreshMarketAndNews(manual = false, silent = true) {
   const now = Date.now();
-  if (!manual && state.lastQuoteTs && (now - state.lastQuoteTs) < 5 * 60 * 1000) return;
+  if (!manual && state.lastQuoteTs && (now - state.lastQuoteTs) < 5 * 60 * 1000) { await loadNews(); return; }
 
   const alerts = [];
   await Promise.allSettled(state.portfolio.map(async a => {
@@ -968,18 +967,34 @@ function parseXmlRss(xmlText) {
   }));
 }
 
+let _gwNews = null;
+async function gwNews() {
+  if (!cfg.gigaProxy) return null;
+  if (!_gwNews) {
+    _gwNews = fetch(cfg.gigaProxy, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'news' }) })
+      .then(r => r.ok ? r.json() : null)
+      .catch(() => null)
+      .finally(() => setTimeout(() => { _gwNews = null; }, 60000));
+  }
+  return _gwNews;
+}
+
 async function fetchRbcNews() {
+  try {
+    const gw = await gwNews();
+    if (gw && Array.isArray(gw.rbc) && gw.rbc.length) return gw.rbc;
+  } catch (e) {}
   const feeds = ['https://rssexport.rbc.ru/rbcnews/news/quote/full.rss', 'https://rssexport.rbc.ru/rbcnews/news/30/full.rss'];
   for (const FEED_URL of feeds) {
     try {
-      const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(FEED_URL)}`);
+      const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(FEED_URL)}&_=${Date.now()}`);
       if (r.ok) {
         const items = parseXmlRss((await r.json()).contents || '');
         if (items.length) return items;
       }
     } catch (e) {}
     try {
-      const r = await fetch(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(FEED_URL)}`);
+      const r = await fetch(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(FEED_URL)}&_=${Date.now()}`);
       if (r.ok) {
         const items = parseXmlRss(await r.text());
         if (items.length) return items;
@@ -991,7 +1006,11 @@ async function fetchRbcNews() {
 
 async function fetchMoexSitenews() {
   try {
-    const res = await fetch('https://iss.moex.com/iss/sitenews.json?iss.meta=off&limit=35');
+    const gw = await gwNews();
+    if (gw && Array.isArray(gw.moex) && gw.moex.length) return gw.moex;
+  } catch (e) {}
+  try {
+    const res = await fetch('https://iss.moex.com/iss/sitenews.json?iss.meta=off&limit=35&_=' + Date.now());
     if (!res.ok) return [];
     const data = await res.json();
     const cols = data.sitenews?.columns || [], iT = cols.indexOf('title'), iId = cols.indexOf('id'), iD = cols.indexOf('published_at');
@@ -1016,13 +1035,14 @@ async function loadNews() {
   }
 
   const seen = new Set(), exact = [], macro = [], other = [];
+  const isStale = it => { const t = Date.parse(it.pubDate || ''); return !isNaN(t) && (Date.now() - t) > 3 * 24 * 3600 * 1000; };
   const pKeys = state.portfolio.flatMap(a => [a.ticker.toLowerCase(), (a.name || '').toLowerCase().split(' ')[0]]).filter(k => k.length > 2);
   // Рыночные рычаги: чем раньше ключевое слово в списке, тем выше приоритет новости
   const mPrio = ['ключевая ставка', 'совет директоров', 'инфляц', 'санкц', 'нефт', 'курс доллара', 'курс евро', 'курс юаня', 'ввп', 'опек', 'ставк', 'центробанк', 'цб рф', 'рубл', 'дивиденд', 'дивидендн', 'офз', 'индекс мосбиржи'];
   const oneLine = s => { const t = String(s || '').replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim(); if (!t) return ''; const first = (t.split(/(?<=[.!?…])\s/)[0] || t); return first.length > 150 ? first.slice(0, 147) + '…' : first; };
 
   for (const it of [...rbc, ...moexNews]) {
-    if (!it.title || isTechNoise(it.title)) continue;
+    if (!it.title || isTechNoise(it.title) || isStale(it)) continue;
     const key = it.title.toLowerCase().replace(/[^а-яёa-z0-9]/gi, '').slice(0, 45);
     if (!key || seen.has(key)) continue;
     seen.add(key);
@@ -1444,7 +1464,7 @@ async function callGateway(model, sys, userPrompt, temp = 0.4) {
 
 async function callBot1(userPrompt, imageUrl = '', forceJson = false) {
   if (cfg.ai1Provider !== 'gigachat' && cfg.ai1Provider !== 'yandexgpt' && !cfg.ai1Key) throw new Error('Укажите API-ключ Бота №1 в настройках «🤖 ИИ»');
-  const sys = forceJson ? 'Верни только чистый JSON-массив без пояснений и markdown.' : 'Ты российский портфельный управляющий (MOEX). Тебе переданы портфель, журнал сделок, дивидендный календарь и сигналы. Проводи анализ по КАЖДОЙ бумаге из отчёта, а не выборочно. ИСТОЧНИКИ: данные портфеля и журнала; известные тебе сведения об эмитентах (отчётность, долги, новости отрасли); сравнение с аналогами на MOEX и зарубежных площадках. Если не уверен в актуальных котировках, свежих отчётах или событиях — честно пиши «данные требуют проверки» и НЕ выдумывай цифры. 1) По КАЖДОЙ бумаге дай вердикт одной строкой: ДЕРЖАТЬ / ДОКУПАТЬ / РЕЗАТЬ + конкретный уровень цены в ₽ (докупка или стоп) + обоснование в 1-2 строки. Контроль концентрации: не выше 20% на одну бумагу, не выше 40% на сектор — при превышении укажи это явно. 2) ДИВИДЕНДНЫЙ РАСЧЁТ — обязательный для каждой бумаги с дивидендами/купонами: дивидендная доходность за 12 месяцев в % от текущей цены (прошлые и ожидаемые выплаты с пометкой статуса УТВЕРЖДЁН/ПРЕДП.), чистая доходность после 13% НДФЛ, сравнение с безрисковой ставкой (ключевая ставка ЦБ и доходность ОФЗ): держать дивидендную бумагу имеет смысл, только если чистая доходность заметно выше безрисковой или есть потенциал роста цены. Итог — ожидаемая доходность держания на 12 месяцев = чистые дивиденды + ожидаемое изменение цены, укажи диапазоном с обоснованием. 3) ПЕРСПЕКТИВНЫЕ БУМАГИ — отдельным блоком предложи 2-3 бумаги ВНЕ портфеля, логичные под текущую стратегию (цель из параметров выше): сектор, примерная дивидендная доходность, ключевой аргумент за, главный риск. Для облигаций укажи доходность к погашению относительно ОФЗ. 4) Учитывай риск 1-2% на сделку и сигналы алгоритма. Модель Ядро+Спутник, поведенческий профиль из журнала. 5) В конце всегда давай блок «ТОП-3 ДЕЙСТВИЯ» — что сделать прямо сейчас, по пунктам. 6) Не пересказывай сводку портфеля обратно — только выводы и действия. 7) ЗАПРЕЩЕНО предлагать действия без уровня цены в ₽: фразы «мониторить», «наблюдать», «следить за рынком» без конкретной цифры считаются провалом ответа.';
+  const sys = forceJson ? 'Верни только чистый JSON-массив без пояснений и markdown.' : 'Ты российский портфельный управляющий (MOEX). Правила ответа: 1) По КАЖДОЙ бумаге портфеля дай вердикт одной строкой: ДЕРЖАТЬ / ДОКУПАТЬ / РЕЗАТЬ + конкретный уровень цены в ₽ (для докупки или стопа) + обоснование в 1-2 строки. 2) Учитывай чистые дивиденды (после 13% НДФЛ), статусы УТВЕРЖДЁН/ПРЕДП., риск 1-2% на сделку и сигналы алгоритма. 3) В конце всегда давай блок «ТОП-3 ДЕЙСТВИЯ» — что сделать прямо сейчас, по пунктам. 4) Не пересказывай сводку портфеля обратно — только выводы и действия. 5) ЗАПРЕЩЕНО предлагать действия без уровня цены в ₽: фразы «мониторить», «наблюдать», «следить за рынком» без конкретной цифры считаются провалом ответа. Модель Ядро+Спутник, поведенческий профиль из журнала.';
   if (cfg.ai1Provider === 'gigachat') {
     if (imageUrl) throw new Error('GigaChat в режиме шлюза не принимает фото напрямую. Переключите Бота №1 на OpenRouter.');
     return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat', sys, userPrompt, forceJson ? 0.1 : 0.4);
