@@ -1794,6 +1794,78 @@ if (state.portfolio.length) refreshMarketAndNews(false);
   if (state.portfolio && state.portfolio.length) setTimeout(() => window.loadPositions(true), 2000);
 })();
 </script>
+<script>
+/* Патч «Быстрые новости» v1 — таймауты на всех путях загрузки, чтобы блок новостей не зависал */
+(function () {
+  const T_GW = 10000;   // шлюз: 10 сек
+  const T_PROXY = 7000; // публичные прокси и MOEX: 7 сек
+
+  function timedFetch(url, opts = {}, ms = T_PROXY) {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort('timeout'), ms);
+    return fetch(url, { ...opts, signal: c.signal }).finally(() => clearTimeout(t));
+  }
+
+  let _gwCache = null;
+  window.gwNews = async function () {
+    if (!cfg.gigaProxy) return null;
+    if (_gwCache) return _gwCache;
+    try {
+      const r = await timedFetch(cfg.gigaProxy, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'news' })
+      }, T_GW);
+      if (r.ok) {
+        const j = await r.json();
+        if (Array.isArray(j.rbc) || Array.isArray(j.moex)) { _gwCache = j; return j; }
+      }
+    } catch (e) {}
+    return null;
+  };
+
+  window.fetchRbcNews = async function () {
+    const gw = await gwNews();
+    if (gw && Array.isArray(gw.rbc) && gw.rbc.length) return gw.rbc;
+    const feeds = ['https://rssexport.rbc.ru/rbcnews/news/quote/full.rss', 'https://rssexport.rbc.ru/rbcnews/news/30/full.rss'];
+    for (const FEED_URL of feeds) {
+      try {
+        const r = await timedFetch('https://api.allorigins.win/get?url=' + encodeURIComponent(FEED_URL) + '&_=' + Date.now());
+        if (r.ok) {
+          const items = parseXmlRss((await r.json()).contents || '');
+          if (items.length) return items;
+        }
+      } catch (e) {}
+      try {
+        const r = await timedFetch('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(FEED_URL) + '&_=' + Date.now());
+        if (r.ok) {
+          const items = parseXmlRss(await r.text());
+          if (items.length) return items;
+        }
+      } catch (e) {}
+    }
+    return [];
+  };
+
+  window.fetchMoexSitenews = async function () {
+    const gw = await gwNews();
+    if (gw && Array.isArray(gw.moex) && gw.moex.length) return gw.moex;
+    try {
+      const res = await timedFetch('https://iss.moex.com/iss/sitenews.json?iss.meta=off&limit=35&_=' + Date.now());
+      if (!res.ok) return [];
+      const data = await res.json();
+      const cols = data.sitenews?.columns || [], iT = cols.indexOf('title'), iId = cols.indexOf('id'), iD = cols.indexOf('published_at');
+      return (data.sitenews?.data || []).map(r => ({
+        title: decodeHtml(iT >= 0 ? r[iT] : '').trim(),
+        link: 'https://www.moex.com/n' + (iId >= 0 ? r[iId] : ''),
+        pubDate: iD >= 0 ? String(r[iD] || '') : '',
+        description: '',
+        source: 'MOEX'
+      }));
+    } catch (e) { return []; }
+  };
+})();
+</script>
 
 
 
