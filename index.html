@@ -1721,6 +1721,79 @@ renderSavedChat();
 if (cfg.cloudUrl) loadFromFirebase();
 if (state.portfolio.length) refreshMarketAndNews(false);
 </script>
+<script>
+/* ===== Позиции ФЛ/ЮЛ на срочном рынке MOEX — патч v1 (шаг 3) ===== */
+(function(){
+  function posBlock() {
+    const map = window.__positionsMap;
+    if (!map || !Object.keys(map).length) return \'\';
+    const rows = Object.entries(map).map(([t, p]) => {
+      const ls = (p.long_share != null) ? p.long_share : (p.share_long != null ? p.share_long : ((p.long && p.short) ? p.long / (p.long + p.short) * 100 : null));
+      const ds = (p.delta_share != null) ? p.delta_share : (p.delta != null ? p.delta : null);
+      if (ls == null) return `${t}: данных по фьючерсу нет`;
+      return `${t}: лонг ${ls.toFixed(1)}% / шорт ${(100 - ls).toFixed(1)}%` + (ds != null ? `, дельта ${ds > 0 ? \'+\' : \'\'}${(+ds).toFixed(1)} п.п. за день` : \'\') + (p.net != null ? `, нетто ${p.net > 0 ? \'+\' : \'\'}${p.net} контрактов` : \'\');
+    });
+    return `ПОЗИЦИИ НА СРОЧНОМ РЫНКЕ MOEX (ФЛ/ЮЛ, за предыдущий торговый день):\n${rows.join(\'; \')}\nПРАВИЛО: используй эти данные только как подтверждающий вес к тренду и объёму, НЕ как самостоятельный триггер входа. Юрлица частично хеджируют позиции, их шорт не означает падение. Смена перекоса физлиц важнее абсолютных значений.`;
+  }
+  function wrapBuilder(name) {
+    const orig = window[name];
+    if (typeof orig !== \'function\' || orig.__posPatched) return;
+    const patched = function(){ const base = orig.apply(this, arguments); const add = posBlock(); return add ? base + \'\\n\\n\' + add : base; };
+    patched.__posPatched = true;
+    window[name] = patched;
+  }
+  wrapBuilder(\'buildPortfolioContext\');
+  wrapBuilder(\'buildCriticContext\');
+
+  window.renderPosList = function(err) {
+    const box = document.getElementById(\'pos-list\'); if (!box) return;
+    if (err) { box.innerHTML = `<div class="news-item alert">❌ ${err}</div>`; return; }
+    const map = window.__positionsMap;
+    if (!map || !Object.keys(map).length) { box.innerHTML = \'<div class="news-item">По фьючерсам ваших бумаг данных нет.</div>\'; return; }
+    box.innerHTML = Object.entries(map).map(([t, p]) => {
+      const ls = (p.long_share != null) ? p.long_share : (p.share_long != null ? p.share_long : ((p.long && p.short) ? p.long / (p.long + p.short) * 100 : null));
+      const ds = (p.delta_share != null) ? p.delta_share : (p.delta != null ? p.delta : null);
+      const cls = (ls >= 55) ? \'pos\' : (ls <= 45 ? \'neg\' : \'\');
+      return `<div class="news-item"><b>${t}</b> <span class="${cls}">${ls != null ? `лонг ${ls.toFixed(0)}% / шорт ${(100 - ls).toFixed(0)}%` : \'нет фьючерса\'}</span>` + (ds != null ? ` • Δ ${ds > 0 ? \'+\' : \'\'}${(+ds).toFixed(1)} п.п.` : \'\') + (p.net != null ? ` • нетто ${p.net > 0 ? \'+\' : \'\'}${p.net} контр.` : \'\') + `</div>`;
+    }).join(\'\') + (window.__positionsTs ? `<div class="news-sum">Срез: ${window.__positionsTs} • срочный рынок, данные за предыдущий день</div>` : \'\');
+  };
+
+  window.loadPositions = async function(silent) {
+    const tickers = [...new Set((state.portfolio || []).filter(a => a.type === \'stock\').map(a => a.ticker))];
+    const box = document.getElementById(\'pos-list\');
+    if (!tickers.length) { window.__positionsMap = {}; if (box) box.innerHTML = \'<div class="news-item">В портфеле нет акций — позиций ФЛ/ЮЛ не будет.</div>\'; return; }
+    if (box && !silent) box.innerHTML = \'⏳ Загружаю открытые позиции (FUTOI)...\';
+    try {
+      const r = await fetch(cfg.gigaProxy, { method: \'POST\', headers: { \'Content-Type\': \'application/json\' }, body: JSON.stringify({ action: \'positions\', tickers }) });
+      const data = await r.json();
+      const pos = data.positions || data.data || data;
+      window.__positionsMap = {};
+      tickers.forEach(t => { if (pos && pos[t]) window.__positionsMap[t] = pos[t]; });
+      window.__positionsTs = data.ts || data.date || data.updated || \'\';
+      window.renderPosList();
+    } catch (e) { if (!silent) window.renderPosList(e.message || \'Ошибка загрузки позиций\'); }
+  };
+
+  const newsCard = (document.getElementById(\'news-list\') || {}).closest ? document.getElementById(\'news-list\').closest(\'.card\') : null;
+  if (newsCard && !document.getElementById(\'pos-card\')) {
+    newsCard.insertAdjacentHTML(\'afterend\', `<div class="card" id="pos-card">
+      <div class="sec-hdr"><span class="sec-title">🧩 Позиции ФЛ/ЮЛ (срочный рынок)</span>
+      <button type="button" class="btn-sec" style="padding:5px 9px;min-height:32px;font-size:12px;" onclick="loadPositions()">⚡ Обновить</button></div>
+      <div id="pos-list" style="color:var(--mut);font-size:12px;"></div>
+      <div class="news-sum" style="margin-top:6px;">Фьючерсы ваших бумаг (SBER→SBRF и т. п.). Данные за предыдущий торговый день — подтверждающий сигнал, не триггер.</div>
+    </div>`);
+  }
+  if (document.body.dataset.fromSavedFile === \'1\') { const pl = document.getElementById(\'pos-list\'); if (pl) pl.innerHTML = \'Нажмите «⚡ Обновить».\'; }
+
+  const origRMN = window.refreshMarketAndNews;
+  if (typeof origRMN === \'function\' && !origRMN.__posPatched) {
+    const wrapped = function(){ const r = origRMN.apply(this, arguments); try { window.loadPositions(true); } catch (e) {} return r; };
+    wrapped.__posPatched = true;
+    window.refreshMarketAndNews = wrapped;
+  }
+  if (state.portfolio && state.portfolio.length) setTimeout(() => window.loadPositions(true), 2000);
+})();
+</script>
 
 
 
