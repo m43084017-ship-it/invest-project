@@ -164,7 +164,7 @@
     </div>
 
     <div class="card">
-      <div class="sec-hdr"><span class="sec-title">📰 Топ-3 важных новостей (РБК + MOEX)</span></div>
+      <div class="sec-hdr"><span class="sec-title">📰 Новости: бумаги + рынок (РБК + MOEX)</span></div>
       <div id="news-list"><div class="news-item">⏳ Загружаю свежие новости (РБК + MOEX)…</div></div></div>
     </div>
   </div>
@@ -698,7 +698,7 @@ async function callArbiter(userPrompt) {
     return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat', sys, userPrompt, 0.3);
   }
   if (cfg.ai2Provider === 'yandexgpt') {
-    return await callGateway('yandexgpt', sys, userPrompt, 0.3);
+    return await callGateway('yandexgpt-pro', sys, userPrompt, 0.3);
   }
   if (cfg.ai2Provider === 'groq' && /^gsk_/.test(cfg.ai2Key || '')) {
     return await callOpenAIStyle('https://api.groq.com/openai/v1/chat/completions', cfg.ai2Key, 'openai/gpt-oss-120b', sys, userPrompt, 0.3);
@@ -1055,17 +1055,15 @@ async function loadNews() {
   const prioOf = it => { const t = (it.title + ' ' + (it.description || '')).toLowerCase(); let best = mPrio.length; mPrio.forEach((k, i) => { if (t.includes(k) && i < best) best = i; }); return best; };
   macro.sort((a, b) => prioOf(a) - prioOf(b));
   exact.sort((a, b) => (pKeys.some(k => b.title.toLowerCase().includes(k)) ? 1 : 0) - (pKeys.some(k => a.title.toLowerCase().includes(k)) ? 1 : 0));
-  const pool = [...macro.map(x => [x, '🌐 весь рынок']), ...exact.map(x => [x, '📌 ваш тикер']), ...other.map(x => [x, '📰 рынок'])];
+  const poolExact = exact.slice(0, 2), poolMarket = [...macro, ...other].slice(0, 3);
   state.newsMatched = exact.length > 0;
-  state.news = pool.slice(0, 3).map(([it, tag]) => ({
-    title: it.title, link: it.link, date: (it.pubDate || '').slice(0, 16), source: it.source || '',
-    summary: oneLine(it.description),
-    tag,
-    alert: /упал|обвал|санкц|отмен|убыт|повыс/i.test(it.title || '')
-  }));
-
-  newsWrap.innerHTML = (state.newsMatched ? '' : '<div class="news-item" style="border-left:3px solid var(--wrn);">ℹ️ По тикерам тихо — топ-3 рычагов рынка:</div>') +
-    state.news.map(n => `<div class="news-item ${n.alert ? 'alert' : ''}"><small style="color:var(--mut);">${escHtml(n.date)}${n.tag ? ' • <b>' + escHtml(n.tag) + '</b>' : ''}${n.source ? ' • ' + escHtml(n.source) : ''}</small><br><a href="${escHtml(n.link)}" target="_blank" rel="noopener">${escHtml(n.title.length > 130 ? n.title.slice(0, 127) + '…' : n.title)}</a>${n.summary && n.summary !== n.title ? `<div class="news-sum">${escHtml(n.summary)}</div>` : ''}</div>`).join('');
+  const tagIt = (it, tag) => ({ title: it.title, link: it.link, date: (it.pubDate || '').slice(0, 16), source: it.source || '', summary: oneLine(it.description), tag, alert: /упал|обвал|санкц|отмен|убыт|повыс/i.test(it.title || '') });
+  state.news = [...poolExact.map(x => tagIt(x, '📌 ваш тикер')), ...poolMarket.map(x => tagIt(x, '🌐 рынок'))];
+  const itemHtml = n => `<div class="news-item ${n.alert ? 'alert' : ''}"><small style="color:var(--mut);">${escHtml(n.date)}${n.tag ? ' • <b>' + escHtml(n.tag) + '</b>' : ''}${n.source ? ' • ' + escHtml(n.source) : ''}</small><br><a href="${escHtml(n.link)}" target="_blank" rel="noopener">${escHtml(n.title.length > 130 ? n.title.slice(0, 127) + '…' : n.title)}</a>${n.summary && n.summary !== n.title ? `<div class="news-sum">${escHtml(n.summary)}</div>` : ''}</div>`;
+  const secHtml = (t, list) => list.length ? `<div style="font-weight:700;font-size:12px;margin:6px 0 4px;">${t}</div>` + list.map(itemHtml).join('') : '';
+  newsWrap.innerHTML = secHtml('📌 По вашим бумагам', poolExact.map(x => tagIt(x, '📌'))) +
+    secHtml('🌐 Топ-3 рынка', poolMarket.map(x => tagIt(x, '🌐'))) ||
+    '<div class="news-item">Новости загружаются…</div>';
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -1485,7 +1483,7 @@ async function callBot2Critic(userPrompt, imageUrl = '') {
     return await callOpenAIStyle(cfg.gigaProxy || 'http://127.0.0.1:8765/chat', '', 'GigaChat', sys, userPrompt, 0.4, {}, 800);
   }
   if (cfg.ai2Provider === 'yandexgpt') {
-    return await callGateway('yandexgpt', sys, userPrompt, 0.4);
+    return await callGateway('yandexgpt-pro', sys, userPrompt, 0.4);
   }
   if (!imageUrl && cfg.ai2Provider === 'groq' && /^gsk_/.test(cfg.ai2Key || '')) {
     return await callOpenAIStyle('https://api.groq.com/openai/v1/chat/completions', cfg.ai2Key, 'openai/gpt-oss-120b', sys, userPrompt, 0.4);
