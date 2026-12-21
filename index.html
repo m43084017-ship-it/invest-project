@@ -1866,6 +1866,63 @@ if (state.portfolio.length) refreshMarketAndNews(false);
   };
 })();
 </script>
+<script>
+(function(){
+  // ---- 1. Жёсткие правила фактов для Стратега и Критика ----
+  var FACT_RULES = "\n\nЖЁСТКИЕ ПРАВИЛА ФАКТОВ (нарушение = ответ отклоняется):\n1) Используй ТОЛЬКО числа из этой сводки: убыток = (текущая цена − цена покупки) × количество шт. Придумывать цифры (убытки, дивиденды, доходности, «сигналы») запрещено.\n2) Дивиденды: опирайся только на блок «ДИВИДЕНДНЫЕ ФАКТЫ». Если данных там нет — пиши «данных нет», не утверждай «отсутствие дивидендов».\n3) «Сигналами» называй только то, что есть в блоке СИГНАЛЫ АЛГОРИТМА. Нет блока — нет сигналов.\n4) Подходящие акции, кроме бумаг портфеля, помечай словом ГИПОТЕЗА, обосновывай только переданными фактами и добавляй «требует проверки». Это не готовая рекомендация.";
+  function wrap(name){
+    var orig = window[name];
+    if (typeof orig !== 'function') return;
+    window[name] = function(){
+      try {
+        return orig.apply(this, arguments) + FACT_RULES +
+          (window.__divFactsText ? "\n\nДИВИДЕНДНЫЕ ФАКТЫ (источник ISS MOEX; прогноз — НЕ утверждённая выплата):\n" + window.__divFactsText
+                                 : "\n\nДИВИДЕНДНЫЕ ФАКТЫ: данных нет.");
+      } catch(e){ return orig.apply(this, arguments); }
+    };
+  }
+  wrap('buildPortfolioContext'); wrap('buildCriticContext');
+
+  // ---- 2. Подпись Критика/Арбитра: Pro вместо Lite ----
+  if (typeof window.aiSig === 'function'){
+    var _sig = window.aiSig;
+    window.aiSig = function(role){
+      try { var s = _sig(role);
+        return (role==='critic'||role==='arbiter') ? String(s).replace(/Lite/gi,'Pro') : s;
+      } catch(e){ return _sig(role); }
+    };
+  }
+
+  // ---- 3. Дивидендные факты с шлюза (маршрут dividends) ----
+  window.__divFactsText = '';
+  window.loadDivFacts = function(){
+    var tickers = [...new Set((state.portfolio||[]).filter(a=>a.type==='stock').map(a=>a.ticker))];
+    if (!tickers.length) return;
+    fetch(cfg.gigaProxy, {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({action:'dividends', tickers: tickers})})
+      .then(r=>r.json())
+      .then(d=>{
+        var data = d.data || {}, lines = [];
+        tickers.forEach(function(t){
+          var x = data[t];
+          if (!x || x.status!=='ok' || !x.items || !x.items.length){
+            lines.push(t + ': данных ISS нет (история может быть неполной)'); return;
+          }
+          var last = x.items[x.items.length-1];
+          lines.push(t + ': последняя выплата ' + last.value + ' ₽ (' + last.date +
+            '); средняя годовая ' + x.yearly_avg + ' ₽; прогноз на 6 мес ≈ ' + x.proj6m +
+            ' ₽/акц (предположение); доходность ≈ ' + (x.yield_pct || '—') + '% годовых');
+        });
+        window.__divFactsText = lines.join('\n');
+      }).catch(function(){});
+  };
+  if (typeof window.refreshMarketAndNews === 'function'){
+    var _rm = window.refreshMarketAndNews;
+    window.refreshMarketAndNews = function(){ try { window.loadDivFacts(); } catch(e){} return _rm.apply(this, arguments); };
+  }
+  setTimeout(function(){ if (typeof window.loadDivFacts === 'function') window.loadDivFacts(); }, 1200);
+})();
+</script>
 
 
 
